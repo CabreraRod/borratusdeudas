@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/CabreraRod/borratusdeudas/actions/workflows/ci.yml/badge.svg)](https://github.com/CabreraRod/borratusdeudas/actions/workflows/ci.yml)
 
-> **Uso real:** recién publicado (diciembre 2026). Acá van a ir las consultas y planes generados, que salen del contador anónimo `consultas_total` / `planes_total`.
+> **Uso real:** recién publicado (diciembre 2026). Acá va el número de personas y de consultas, medido con Vercel Web Analytics: sin cookies y sin guardar la IP ([ADR 0007](docs/adr/0007-metricas-de-uso.md)).
 
 ---
 
@@ -48,6 +48,7 @@ Un monolito en Go sin base de datos. El detalle del recorrido de cada request es
 | [0004](docs/adr/0004-privacidad-hmac.md) | **HMAC del CUIL y cero persistencia** | El CUIL en claro solo vive en memoria durante el request. Un test falla si aparece en logs o métricas. |
 | [0005](docs/adr/0005-sin-login.md) | **Sin login** | Quien tiene deudas desconfía de los formularios. Sin cuentas no hay datos que filtrar. |
 | [0006](docs/adr/0006-hosting-gratis.md) | **Render + Vercel gratis** | La app es gratis para siempre. La API se duerme, y el front lo compensa. |
+| [0007](docs/adr/0007-metricas-de-uso.md) | **Vercel Web Analytics** para medir uso | Cuenta visitas sin cookies ni IP. Los contadores de Prometheus se reinician cuando la API se duerme. |
 
 ## Lo que tiene adentro
 

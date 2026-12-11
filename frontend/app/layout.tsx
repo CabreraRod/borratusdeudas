@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Lexend } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
+import { Medicion } from "@/components/Medicion";
 import { Logo } from "@/components/Situacion";
 import { AVISO_LEGAL } from "@/lib/textos";
 
@@ -79,6 +80,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </div>
           </div>
         </footer>
+        <Medicion />
       </body>
     </html>
   );
