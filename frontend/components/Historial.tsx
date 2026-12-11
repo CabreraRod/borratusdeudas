@@ -15,7 +15,7 @@ export function Historial({ meses }: { meses: Situacion["historial"] }) {
 
   return (
     <figure className="mt-4">
-      <div className="flex h-36 items-end gap-[3px]" aria-hidden>
+      <div className="flex h-40 items-end gap-[3px] border-b border-linea-fuerte" aria-hidden>
         {meses.map((m, i) => {
           const sinDatos = m.peorSituacion.severidad === "sin_info";
           const alto = sinDatos ? 6 : Math.max(10, Math.round((m.totalCentavos / max) * 100));
@@ -23,13 +23,13 @@ export function Historial({ meses }: { meses: Situacion["historial"] }) {
             <div
               key={m.periodo}
               title={`${periodoLargo(m.periodo)}: ${SITUACIONES[m.peorSituacion.severidad].nombre}${sinDatos ? "" : `, ${pesos(m.totalCentavos)}`}`}
-              className={`tira-mes flex-1 rounded-t-[3px] ${COLOR[m.peorSituacion.severidad].fondo} ${sinDatos ? "opacity-70" : ""}`}
+              className={`tira-mes flex-1 rounded-t-[3px] ${COLOR[m.peorSituacion.severidad].pleno} ${sinDatos ? "opacity-70" : ""}`}
               style={{ height: `${alto}%`, animationDelay: `${i * 22}ms` }}
             />
           );
         })}
       </div>
-      <div className="mt-1.5 flex justify-between text-sm text-tinta-suave" aria-hidden>
+      <div className="mt-1.5 flex justify-between text-sm text-grafito-suave" aria-hidden>
         <span>
           {mesCorto(primero)} {primero.slice(0, 4)}
         </span>
@@ -37,7 +37,7 @@ export function Historial({ meses }: { meses: Situacion["historial"] }) {
           {mesCorto(ultimo)} {ultimo.slice(0, 4)}
         </span>
       </div>
-      <figcaption className="mt-3 text-sm text-tinta-suave">
+      <figcaption className="mt-3 text-sm text-grafito-suave">
         Cada barra es un mes: la altura es cuánto debías y el color, tu peor situación ese mes. Las barras grises
         bajitas son meses sin datos.
       </figcaption>

@@ -7,6 +7,8 @@ import { leerPesos, leerTasa, pesos } from "@/lib/pesos";
 import { useResultado } from "@/lib/sesion";
 import { AYUDA_TASA } from "@/lib/textos";
 import { AvisoDemora, useDespertarServidor } from "./AvisoDemora";
+import { Girador } from "./Girador";
+import { IconoFlecha, IconoMas, IconoX } from "./Iconos";
 import { PlanResultado } from "./PlanResultado";
 
 type Fila = { clave: number; nombre: string; saldo: string; minimo: string; tasa: string; tipo: TipoTasa };
@@ -114,22 +116,22 @@ export function PlanForm() {
     <>
       <form onSubmit={calcular} noValidate className="mt-8">
         {delBCRA.length > 0 ? (
-          <div className="mb-6 rounded-xl border border-linea bg-superficie p-4">
-            <p>
+          <div className="mb-6 flex flex-col gap-4 rounded-2xl bg-tinta-clara p-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-pretty">
               Podés empezar con las {delBCRA.length === 1 ? "deuda" : `${delBCRA.length} deudas`} que informó el BCRA y
               corregir los montos con tu último resumen.
             </p>
             <button
               type="button"
               onClick={precargar}
-              className="mt-3 rounded-lg border-2 border-marca px-4 py-2 font-bold text-marca-oscura"
+              className="presionable min-h-11 shrink-0 rounded-xl bg-tinta px-4 font-semibold text-white hover:bg-tinta-hover"
             >
               Usar mis deudas del BCRA
             </button>
           </div>
         ) : null}
 
-        <ol className="space-y-5">
+        <ol className="space-y-4">
           {filas.map((f, i) => (
             <FilaDeuda
               key={f.clave}
@@ -144,12 +146,13 @@ export function PlanForm() {
         <button
           type="button"
           onClick={() => setFilas((fs) => [...fs, filaVacia()])}
-          className="mt-4 rounded-lg border-2 border-dashed border-linea px-4 py-2 font-bold text-tinta-suave hover:border-marca hover:text-marca-oscura"
+          className="presionable mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-linea-fuerte font-semibold text-tinta hover:border-tinta"
         >
+          <IconoMas className="size-5" />
           Agregar otra deuda
         </button>
 
-        <div className="mt-8 rounded-2xl bg-marca-clara p-5">
+        <div className="mt-8 rounded-3xl bg-superficie p-6 shadow-elevada sm:p-8">
           <Campo
             id="presupuesto"
             etiqueta="¿Cuánto podés pagar por mes, en total?"
@@ -166,18 +169,26 @@ export function PlanForm() {
           <button
             type="submit"
             disabled={cargando}
-            className="mt-4 w-full rounded-xl bg-marca px-6 py-3 text-lg font-bold text-white hover:bg-marca-oscura disabled:opacity-70 sm:w-auto"
+            aria-busy={cargando}
+            className="presionable mt-5 flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-tinta px-6 text-lg font-semibold text-white hover:bg-tinta-hover disabled:cursor-progress"
           >
-            {cargando ? "Calculando…" : "Calcular mi plan"}
+            {cargando ? (
+              <>
+                <Girador />
+                Calculando…
+              </>
+            ) : (
+              "Calcular mi plan"
+            )}
           </button>
           {cargando ? <AvisoDemora /> : null}
           {errorGeneral ? (
             <div role="alert" className="mt-3">
-              <p className="font-bold text-error">{errorGeneral.texto}</p>
+              <p className="font-semibold text-error">{errorGeneral.texto}</p>
               {errorGeneral.minimo ? (
                 <button
                   type="button"
-                  className="mt-2 underline underline-offset-4 text-marca-oscura"
+                  className="mt-2 min-h-11 font-semibold text-tinta underline underline-offset-4"
                   onClick={() => {
                     setPresupuesto(aCampo(errorGeneral.minimo!));
                     setErrorGeneral(null);
@@ -214,7 +225,7 @@ function FilaDeuda({
   const id = useId();
   const e = (c: string) => errores[`${f.clave}.${c}`];
   return (
-    <li className="rounded-2xl border border-linea bg-superficie p-4 sm:p-5">
+    <li className="rounded-2xl bg-superficie p-5 shadow-tarjeta sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1">
           <label htmlFor={`${id}-nombre`} className="sr-only">
@@ -226,12 +237,17 @@ function FilaDeuda({
             onChange={(ev) => cambiar(f.clave, "nombre", ev.target.value)}
             placeholder={`Deuda ${n}: por ejemplo, tarjeta Visa`}
             maxLength={60}
-            className="w-full border-b-2 border-linea bg-transparent pb-1 text-lg font-bold placeholder:font-normal placeholder:text-tinta-suave/60 focus:border-marca focus:outline-none"
+            className="w-full border-b-2 border-linea bg-transparent pb-1.5 text-lg font-bold text-tinta placeholder:font-normal placeholder:text-grafito-suave/70 focus:border-tinta focus:outline-none"
           />
         </div>
         {quitar ? (
-          <button type="button" onClick={quitar} className="text-sm text-tinta-suave underline underline-offset-4">
-            Quitar
+          <button
+            type="button"
+            onClick={quitar}
+            aria-label={`Quitar la deuda ${n}`}
+            className="presionable -mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-grafito-suave hover:bg-fondo hover:text-tinta"
+          >
+            <IconoX className="size-5" />
           </button>
         ) : null}
       </div>
@@ -275,18 +291,19 @@ function FilaDeuda({
               id={`${id}-tipo`}
               value={f.tipo}
               onChange={(ev) => cambiar(f.clave, "tipo", ev.target.value)}
-              className="rounded-xl border-2 border-linea bg-fondo px-3 py-[0.7rem] font-bold focus:border-marca focus:outline-none"
+              className="min-h-[3.25rem] rounded-xl border-2 border-linea bg-fondo px-3 font-semibold text-tinta focus:border-tinta focus:outline-none"
             >
               <option value="CFT">CFT</option>
               <option value="TNA">TNA</option>
             </select>
           </div>
         </div>
-        <details className="mt-2 text-[0.95rem]">
-          <summary className="cursor-pointer text-marca-oscura underline underline-offset-4">
+        <details className="desplegable mt-2 text-[0.95rem]">
+          <summary className="inline-flex min-h-11 items-center gap-1 font-medium text-tinta">
+            <IconoFlecha className="flecha size-4" />
             ¿Dónde encuentro la tasa?
           </summary>
-          <p className="mt-2 max-w-prose border-l-4 border-linea pl-3">{AYUDA_TASA}</p>
+          <p className="max-w-prose border-l-4 border-tinta-clara pl-3 text-pretty text-grafito-suave">{AYUDA_TASA}</p>
         </details>
       </div>
     </li>
@@ -316,20 +333,20 @@ function Campo({
 }) {
   return (
     <div>
-      <label htmlFor={id} className="block font-bold">
+      <label htmlFor={id} className="block font-semibold text-tinta">
         {etiqueta}
       </label>
       {ayuda ? (
-        <p id={`${id}-ayuda`} className="text-sm text-tinta-suave">
+        <p id={`${id}-ayuda`} className="text-sm text-grafito-suave">
           {ayuda}
         </p>
       ) : null}
       <div
-        className={`mt-1.5 flex items-center rounded-xl border-2 bg-fondo focus-within:border-marca ${
+        className={`mt-1.5 flex items-center rounded-xl border-2 bg-fondo transition-colors focus-within:border-tinta focus-within:bg-superficie ${
           error ? "border-error" : "border-linea"
         }`}
       >
-        {prefijo ? <span className="pl-3 text-tinta-suave">{prefijo}</span> : null}
+        {prefijo ? <span className="pl-3 text-grafito-suave">{prefijo}</span> : null}
         <input
           id={id}
           inputMode="decimal"
@@ -338,12 +355,12 @@ function Campo({
           onChange={(e) => onChange(e.target.value)}
           aria-invalid={error ? true : undefined}
           aria-describedby={[ayuda && `${id}-ayuda`, error && `${id}-error`].filter(Boolean).join(" ") || undefined}
-          className={`cifras min-w-0 flex-1 bg-transparent px-2 py-2.5 focus:outline-none ${grande ? "text-2xl" : "text-lg"}`}
+          className={`cifras min-w-0 flex-1 bg-transparent px-2 py-2.5 text-tinta focus:outline-none ${grande ? "text-2xl" : "text-lg"}`}
         />
-        {sufijo ? <span className="pr-3 text-tinta-suave">{sufijo}</span> : null}
+        {sufijo ? <span className="pr-3 text-grafito-suave">{sufijo}</span> : null}
       </div>
       {error ? (
-        <p id={`${id}-error`} className="mt-1 text-sm font-bold text-error">
+        <p id={`${id}-error`} className="mt-1 text-sm font-semibold text-error">
           {error}
         </p>
       ) : null}

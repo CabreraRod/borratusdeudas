@@ -8,11 +8,11 @@ export const metadata: Metadata = {
 
 export default function PaginaPlan() {
   return (
-    <div className="pt-8">
-      <h1 className="text-[2rem] leading-[1.12] font-bold tracking-tight text-balance sm:text-[2.6rem]">
+    <div className="mx-auto max-w-3xl pt-10 sm:pt-16">
+      <h1 className="text-[2.3rem] leading-[1.06] font-bold tracking-[-0.02em] sm:text-5xl">
         ¿Cómo salgo de mis deudas?
       </h1>
-      <p className="mt-3 max-w-prose text-lg text-tinta-suave text-pretty">
+      <p className="mt-4 max-w-prose text-lg text-pretty">
         Cargá cada deuda con los datos de tu último resumen y cuánto podés pagar por mes. Te decimos en qué orden
         pagarlas, cuándo terminás y cuánto ahorrás en intereses.
       </p>

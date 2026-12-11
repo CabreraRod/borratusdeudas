@@ -7,6 +7,7 @@ import { formatearCuit, MENSAJE_CUIT, soloDigitos, validarCuit } from "@/lib/cui
 import { guardarResultado } from "@/lib/sesion";
 import { AVISO_LEGAL } from "@/lib/textos";
 import { AvisoDemora, useDespertarServidor } from "./AvisoDemora";
+import { Girador } from "./Girador";
 import { SITE_KEY, Turnstile } from "./Turnstile";
 
 export function ConsultaForm() {
@@ -48,14 +49,14 @@ export function ConsultaForm() {
   }
 
   return (
-    <form onSubmit={consultar} noValidate className="mt-8 rounded-2xl bg-superficie p-5 shadow-[0_1px_0_var(--color-linea),0_0_0_1px_var(--color-linea)] sm:p-6">
-      <label htmlFor={idCampo} className="block font-bold">
+    <form onSubmit={consultar} noValidate className="rounded-3xl bg-superficie p-6 shadow-elevada sm:p-8">
+      <label htmlFor={idCampo} className="block text-lg font-bold text-tinta">
         Tu CUIL o CUIT
       </label>
-      <p id={`${idCampo}-ayuda`} className="text-sm text-tinta-suave">
+      <p id={`${idCampo}-ayuda`} className="mt-0.5 text-[0.95rem] text-grafito-suave">
         Son 11 números. Está en tu recibo de sueldo o en la constancia de ANSES.
       </p>
-      <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-4 flex flex-col gap-3">
         <input
           id={idCampo}
           inputMode="numeric"
@@ -70,22 +71,30 @@ export function ConsultaForm() {
           onBlur={() => valor && setTocado(true)}
           aria-invalid={mensaje ? true : undefined}
           aria-describedby={`${idCampo}-ayuda ${idCampo}-error`}
-          className="cifras min-w-0 flex-1 rounded-xl border-2 border-linea bg-fondo px-4 py-3 text-2xl tracking-wide placeholder:text-tinta-suave/50 focus:border-marca focus:outline-none aria-invalid:border-error"
+          className="cifras w-full rounded-2xl border-2 border-linea bg-fondo px-4 py-3.5 text-[1.75rem] tracking-[0.04em] text-tinta transition-colors placeholder:text-grafito-suave/45 focus:border-tinta focus:bg-superficie focus:outline-none aria-invalid:border-error"
         />
         <button
           type="submit"
           disabled={cargando}
-          className="rounded-xl bg-marca px-6 py-3 text-lg font-bold text-white hover:bg-marca-oscura disabled:opacity-70"
+          aria-busy={cargando}
+          className="presionable flex min-h-14 items-center justify-center gap-2.5 rounded-2xl bg-tinta px-6 text-lg font-semibold text-white hover:bg-tinta-hover disabled:cursor-progress"
         >
-          {cargando ? "Consultando…" : "Ver mi situación"}
+          {cargando ? (
+            <>
+              <Girador />
+              Consultando al BCRA…
+            </>
+          ) : (
+            "Ver mi situación"
+          )}
         </button>
       </div>
-      <p id={`${idCampo}-error`} role="alert" className="mt-2 min-h-6 text-error font-bold">
+      <p id={`${idCampo}-error`} role="alert" className="mt-2 min-h-6 font-semibold text-error">
         {mensaje}
       </p>
       {cargando ? <AvisoDemora /> : null}
       <Turnstile onToken={onToken} />
-      <p className="mt-1 text-sm text-tinta-suave">{AVISO_LEGAL}</p>
+      <p className="mt-2 border-t border-linea pt-4 text-sm text-grafito-suave">{AVISO_LEGAL}</p>
     </form>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Plan, RespuestaPlan } from "@/lib/api";
 import { mesDelPlan, pesos, plural } from "@/lib/pesos";
 import { DESPUES_DE_PAGAR } from "@/lib/textos";
+import { IconoBandera } from "./Iconos";
 
 type Props = { r: RespuestaPlan; nombres: string[]; presupuesto: number };
 
@@ -23,23 +24,57 @@ export function PlanResultado({ r, presupuesto }: Props) {
   const a = r.avalancha;
   const b = r.bolaDeNieve;
   const ahorro = r.ahorroInteresesCentavos ?? 0;
+  const capital = a.pagadoTotalCentavos - a.interesesTotalesCentavos;
 
   return (
-    <section className="mt-12 border-t-4 border-marca pt-8" aria-labelledby="tu-plan">
-      <h2 id="tu-plan" className="text-[1.9rem] leading-tight font-bold text-balance">
-        Pagando {pesos(presupuesto)} por mes, terminás en {mesDelPlan(a.meses)}.
-      </h2>
-      <p className="mt-3 text-lg text-pretty cifras">
-        Son {duracion(a.meses)}. En total pagás {pesos(a.pagadoTotalCentavos)}, de los cuales{" "}
-        {pesos(a.interesesTotalesCentavos)} son intereses.
-      </p>
+    <section className="mt-14" aria-labelledby="tu-plan">
+      {/* El resultado: cuándo terminás, y el camino hasta ahí. */}
+      <div className="overflow-hidden rounded-3xl bg-superficie shadow-elevada">
+        <div className="bg-tinta p-6 text-white sm:p-9">
+          <p className="font-medium text-white/80 cifras">Pagando {pesos(presupuesto)} por mes</p>
+          <h2 id="tu-plan" className="mt-1 text-[2.1rem] leading-[1.08] font-bold tracking-[-0.02em] text-white sm:text-5xl">
+            Terminás en {mesDelPlan(a.meses)}.
+          </h2>
+          <p className="mt-3 text-lg text-white/90">Son {duracion(a.meses)}.</p>
+        </div>
 
-      <div className="mt-6 rounded-2xl bg-marca-clara p-5">
-        <h3 className="font-bold text-lg">Empezá por la deuda más cara</h3>
-        <p className="mt-1 max-w-prose text-pretty">
+        <div className="p-6 sm:p-9">
+          <dl className="grid grid-cols-2 gap-4 sm:max-w-lg">
+            <div>
+              <dt className="text-sm text-grafito-suave">En total pagás</dt>
+              <dd className="text-xl font-bold text-tinta cifras">{pesos(a.pagadoTotalCentavos)}</dd>
+            </div>
+            <div>
+              <dt className="text-sm text-grafito-suave">De eso, intereses</dt>
+              <dd className="text-xl font-bold text-tinta cifras">{pesos(a.interesesTotalesCentavos)}</dd>
+            </div>
+          </dl>
+          {/* Cuánto de lo que pagás es deuda y cuánto es interés. */}
+          <div aria-hidden className="mt-3 flex h-2.5 overflow-hidden rounded-full bg-linea sm:max-w-lg">
+            <div className="bg-tinta" style={{ width: `${(capital / Math.max(1, a.pagadoTotalCentavos)) * 100}%` }} />
+            <div className="bg-sit-problemas" style={{ flex: 1 }} />
+          </div>
+          <p aria-hidden className="mt-1.5 flex gap-4 text-sm text-grafito-suave">
+            <span className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full bg-tinta" />
+              Deuda
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full bg-sit-problemas" />
+              Intereses
+            </span>
+          </p>
+
+          <Camino plan={a} />
+        </div>
+      </div>
+
+      <div className="mt-5 rounded-3xl bg-sit-ok-claro p-6 sm:p-8">
+        <h3 className="text-xl font-bold">Empezá por la deuda más cara</h3>
+        <p className="mt-2 max-w-prose text-pretty">
           Pagá siempre el mínimo de todas y poné lo que te sobra en{" "}
-          <strong>{orden(a)[0]?.id}</strong>, que es la que más intereses te cobra. Cuando la termines, pasá ese
-          dinero a la siguiente.
+          <strong className="text-tinta">{orden(a)[0]?.id}</strong>, que es la que más intereses te cobra. Cuando la
+          termines, pasá ese dinero a la siguiente.
           {b && ahorro > 100
             ? ` Así ahorrás ${pesos(ahorro)} en intereses comparado con empezar por la más chica.`
             : b
@@ -51,21 +86,21 @@ export function PlanResultado({ r, presupuesto }: Props) {
       <Comparacion a={a} b={b} />
       <Cronograma plan={a} />
 
-      <section className="mt-10" aria-labelledby="despues">
-        <h3 id="despues" className="text-xl font-bold">
+      <section className="mt-14" aria-labelledby="despues">
+        <h3 id="despues" className="text-2xl font-bold">
           Qué pasa después de pagar
         </h3>
-        <dl className="mt-3 space-y-4">
+        <dl className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2">
           {DESPUES_DE_PAGAR.map((d) => (
-            <div key={d.titulo}>
-              <dt className="font-bold">{d.titulo}</dt>
-              <dd className="max-w-prose text-pretty text-tinta-suave">{d.texto}</dd>
+            <div key={d.titulo} className="border-t-2 border-tinta pt-3">
+              <dt className="font-bold text-tinta">{d.titulo}</dt>
+              <dd className="mt-1 text-pretty text-grafito-suave">{d.texto}</dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <p className="mt-8 text-sm text-tinta-suave">
+      <p className="mt-10 text-sm text-grafito-suave">
         Es una estimación con las tasas que cargaste, suponiendo que no sumás deudas nuevas. Los bancos pueden calcular
         el interés de otra forma y cambiar las tasas.
       </p>
@@ -73,25 +108,75 @@ export function PlanResultado({ r, presupuesto }: Props) {
   );
 }
 
+/**
+ * El camino a deuda cero: una barra por deuda, desde hoy hasta el mes en que
+ * la terminás. Se ve cómo caen una atrás de otra hasta la bandera.
+ */
+function Camino({ plan }: { plan: Plan }) {
+  const total = Math.max(1, plan.meses);
+  const deudas = orden(plan);
+  return (
+    <figure className="mt-9">
+      <figcaption className="font-bold text-tinta">Tu camino a deuda cero</figcaption>
+      <ol className="mt-4 space-y-3.5">
+        {deudas.map((d, i) => (
+          <li key={d.id}>
+            <div className="flex flex-col text-[0.95rem] sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+              <span className="min-w-0 font-semibold text-grafito">{d.id}</span>
+              <span className="text-sm text-grafito-suave sm:shrink-0 sm:text-[0.95rem]">
+                terminás en <span className="font-medium text-tinta">{mesDelPlan(d.mesSaldada)}</span>
+              </span>
+            </div>
+            <div aria-hidden className="relative mt-1.5 h-3 rounded-full bg-fondo">
+              <div
+                className="semaforo-tramo absolute inset-y-0 left-0 rounded-full bg-tinta"
+                style={{ width: `${(d.mesSaldada / total) * 100}%`, animationDelay: `${i * 90}ms` }}
+              />
+              <span
+                className="semaforo-tramo absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-superficie bg-sit-ok"
+                style={{ left: `${(d.mesSaldada / total) * 100}%`, animationDelay: `${i * 90 + 200}ms` }}
+              />
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div aria-hidden className="mt-3 flex justify-between text-sm text-grafito-suave">
+        <span>Hoy</span>
+        <span className="flex items-center gap-1 font-semibold text-sit-ok-tinta">
+          <IconoBandera className="size-4" />
+          Deuda cero
+        </span>
+      </div>
+    </figure>
+  );
+}
+
 function Comparacion({ a, b }: { a: Plan; b: Plan | null }) {
   const col = (p: Plan | null, nombre: string, explicacion: string, destacada: boolean) => (
-    <div className={`rounded-2xl border-2 p-4 ${destacada ? "border-marca bg-superficie" : "border-linea"}`}>
-      <h4 className="font-bold text-lg">{nombre}</h4>
-      <p className="text-sm text-tinta-suave">{explicacion}</p>
+    <div
+      className={`rounded-2xl p-5 ${destacada ? "bg-superficie shadow-[0_0_0_2px_var(--color-tinta)]" : "bg-superficie shadow-tarjeta"}`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-lg font-bold">{nombre}</h4>
+        {destacada ? (
+          <span className="rounded-full bg-tinta px-2.5 py-0.5 text-xs font-semibold text-white">Recomendada</span>
+        ) : null}
+      </div>
+      <p className="mt-0.5 text-sm text-pretty text-grafito-suave">{explicacion}</p>
       {p ? (
-        <dl className="mt-3 space-y-2 cifras">
-          <div>
-            <dt className="text-sm text-tinta-suave">Terminás en</dt>
-            <dd className="font-bold">{mesDelPlan(p.meses)}</dd>
+        <dl className="mt-4 space-y-3 cifras">
+          <div className="flex justify-between gap-3">
+            <dt className="text-grafito-suave">Terminás en</dt>
+            <dd className="font-semibold text-tinta">{mesDelPlan(p.meses)}</dd>
+          </div>
+          <div className="flex justify-between gap-3">
+            <dt className="text-grafito-suave">Intereses</dt>
+            <dd className="font-semibold text-tinta">{pesos(p.interesesTotalesCentavos)}</dd>
           </div>
           <div>
-            <dt className="text-sm text-tinta-suave">Intereses</dt>
-            <dd className="font-bold">{pesos(p.interesesTotalesCentavos)}</dd>
-          </div>
-          <div>
-            <dt className="text-sm text-tinta-suave">Orden</dt>
+            <dt className="text-grafito-suave">Orden</dt>
             <dd>
-              <ol className="list-decimal pl-5">
+              <ol className="mt-1 list-decimal space-y-0.5 pl-5 marker:text-grafito-suave">
                 {orden(p).map((d) => (
                   <li key={d.id}>{d.id}</li>
                 ))}
@@ -100,7 +185,7 @@ function Comparacion({ a, b }: { a: Plan; b: Plan | null }) {
           </div>
         </dl>
       ) : (
-        <p className="mt-3 font-bold">
+        <p className="mt-4 font-semibold text-sit-alto-tinta">
           Con este presupuesto no terminás nunca: mientras pagás la más chica, los intereses de la más cara crecen más
           rápido de lo que pagás.
         </p>
@@ -108,11 +193,11 @@ function Comparacion({ a, b }: { a: Plan; b: Plan | null }) {
     </div>
   );
   return (
-    <section className="mt-8" aria-labelledby="comparar">
-      <h3 id="comparar" className="text-xl font-bold">
+    <section className="mt-14" aria-labelledby="comparar">
+      <h3 id="comparar" className="text-2xl font-bold">
         Las dos formas de ordenar los pagos
       </h3>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
         {col(a, "La más cara primero", "También se llama «avalancha». Es la que menos intereses paga.", true)}
         {col(b, "La más chica primero", "También se llama «bola de nieve». Cancelás deudas antes y eso motiva.", false)}
       </div>
@@ -124,33 +209,39 @@ function Cronograma({ plan }: { plan: Plan }) {
   const [todos, setTodos] = useState(false);
   const meses = todos ? plan.cronograma : plan.cronograma.slice(0, 12);
   return (
-    <section className="mt-10" aria-labelledby="mes-a-mes">
-      <h3 id="mes-a-mes" className="text-xl font-bold">
+    <section className="mt-14" aria-labelledby="mes-a-mes">
+      <h3 id="mes-a-mes" className="text-2xl font-bold">
         Mes a mes
       </h3>
-      <p className="text-tinta-suave">Cuánto pagarle a cada una, empezando por la más cara.</p>
-      <ol className="mt-3 divide-y divide-linea border-y border-linea">
+      <p className="mt-1 text-grafito-suave">Cuánto pagarle a cada una, empezando por la más cara.</p>
+      <ol className="mt-5 divide-y divide-linea overflow-hidden rounded-2xl bg-superficie shadow-tarjeta">
         {meses.map((m) => {
           const resta = m.pagos.reduce((s, p) => s + p.saldoCentavos, 0);
           return (
-            <li key={m.mes} className="py-3">
-              <p className="font-bold first-letter:uppercase">{mesDelPlan(m.mes)}</p>
-              <ul className="mt-1 space-y-0.5 cifras">
+            <li key={m.mes} className="grid gap-x-6 gap-y-1 px-5 py-4 sm:grid-cols-[10rem_1fr] sm:px-6">
+              <div>
+                <p className="font-bold text-tinta first-letter:uppercase">{mesDelPlan(m.mes)}</p>
+                <p className="text-sm text-grafito-suave cifras">
+                  {resta > 0 ? `Te quedan ${pesos(resta)}` : "Deuda cero"}
+                </p>
+              </div>
+              <ul className="space-y-0.5 cifras">
                 {m.pagos
                   .filter((p) => p.pagoCentavos > 0)
                   .map((p) => (
                     <li key={p.id} className="flex justify-between gap-4">
-                      <span>
+                      <span className="min-w-0">
                         {p.id}
-                        {p.saldoCentavos === 0 ? <strong className="ml-2 text-marca-oscura">¡terminada!</strong> : null}
+                        {p.saldoCentavos === 0 ? (
+                          <strong className="ml-2 rounded-full bg-sit-ok-claro px-2 py-0.5 text-xs text-sit-ok-tinta">
+                            ¡terminada!
+                          </strong>
+                        ) : null}
                       </span>
-                      <span>{pesos(p.pagoCentavos)}</span>
+                      <span className="font-medium text-tinta">{pesos(p.pagoCentavos)}</span>
                     </li>
                   ))}
               </ul>
-              <p className="mt-1 text-sm text-tinta-suave cifras">
-                {resta > 0 ? `Te quedan ${pesos(resta)}` : "Deuda cero"}
-              </p>
             </li>
           );
         })}
@@ -159,7 +250,7 @@ function Cronograma({ plan }: { plan: Plan }) {
         <button
           type="button"
           onClick={() => setTodos((t) => !t)}
-          className="mt-3 underline underline-offset-4 text-marca-oscura"
+          className="mt-3 min-h-11 font-semibold text-tinta underline underline-offset-4"
         >
           {todos ? "Ver solo el primer año" : `Ver los ${plan.cronograma.length} meses`}
         </button>
