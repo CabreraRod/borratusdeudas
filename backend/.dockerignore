@@ -1,0 +1,7 @@
+# La imagen solo necesita el código Go.
+*
+!go.mod
+!go.sum
+!cmd/
+!internal/
+**/*_test.go

@@ -1,0 +1,30 @@
+# Binarios y artefactos de build
+*.exe
+/backend/api
+/backend/bin/
+*.test
+*.out
+coverage.*
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Datos crudos de personas: nunca al repo (ver backend/testdata/README.md)
+backend/testdata/private/
+
+# Fallos guardados por rapid (los casos que importan pasan a tests explícitos)
+**/testdata/rapid/
+
+# Frontend (paso 4)
+node_modules/
+.next/
+.vercel/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

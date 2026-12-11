@@ -1,0 +1,5 @@
+# LF en el repo y en el checkout, también en Windows (gofmt y el CI esperan LF).
+* text=auto eol=lf
+
+# Respuestas reales del BCRA: se guardan byte por byte, sin tocar saltos de línea.
+backend/testdata/**/*.json -text
