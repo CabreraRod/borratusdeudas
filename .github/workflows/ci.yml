@@ -39,7 +39,7 @@ jobs:
         run: go test -race -count=1 -covermode=atomic -coverprofile=coverage.out ./...
 
       - name: property tests largos
-        run: go test -count=1 -run Prop -rapid.checks=20000 ./internal/planner/
+        run: go test -count=1 -run Prop ./internal/planner/ -args -rapid.checks=20000
 
       - name: fuzzing corto
         run: |
