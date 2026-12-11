@@ -3,6 +3,7 @@ package planner
 import (
 	"errors"
 	"fmt"
+	"math"
 	"testing"
 
 	"pgregory.net/rapid"
@@ -123,8 +124,10 @@ func TestPropPlanInvariants(t *testing.T) {
 // alta). Pero el plan redondea el interés al centavo cada mes, como un banco,
 // y eso puede dar vuelta diferencias mínimas. rapid lo encontró: saldos de 14
 // y 13 centavos al 3,86 % y 3,85 % mensual -> avalancha paga 4 centavos más.
-// Cada redondeo mueve a lo sumo medio centavo; damos 1 centavo por cada
-// deuda abierta en cada mes de cada plan.
+// Cada redondeo mueve a lo sumo medio centavo, pero ese medio centavo queda en
+// el saldo y genera interés los meses siguientes: el error se capitaliza (ver
+// roundingBound). Con tasas del 15 % mensual eso pesa: rapid encontró en CI una
+// deuda de 4 centavos al 12,5 % donde avalancha paga 72 centavos más.
 func TestPropAvalancheNeverPaysMoreInterest(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		debts := genDebts(t)
@@ -142,25 +145,45 @@ func TestPropAvalancheNeverPaysMoreInterest(t *testing.T) {
 		if errAV != nil {
 			t.Fatalf("bola de nieve termina y avalancha no: %v", errAV)
 		}
-		tolerance := roundingSteps(av) + roundingSteps(sb)
+		r := maxRate(debts)
+		tolerance := roundingBound(av, r) + roundingBound(sb, r)
 		if av.TotalInterest > sb.TotalInterest+tolerance {
 			t.Fatalf("avalancha %s > bola de nieve %s + tolerancia %s", av.TotalInterest, sb.TotalInterest, tolerance)
 		}
 	})
 }
 
-// roundingSteps cuenta los redondeos de interés del plan (deudas con saldo
-// al empezar cada mes), en centavos: 1 por redondeo.
-func roundingSteps(p Plan) money.Cents {
-	var n money.Cents
-	for _, month := range p.Months {
+// roundingBound acota cuánto puede desviarse el interés total de un plan por
+// redondear al centavo cada mes. Cada deuda abierta en el mes m se redondea
+// una vez (error ≤ ½ centavo); ese error queda en el saldo y crece, a lo sumo,
+// a la tasa más alta hasta el final del plan: ½ · (1+r)^(meses restantes).
+// Contamos 1 centavo en vez de ½ como margen (el redondeo también puede
+// correr un mes la cancelación de una deuda).
+func roundingBound(p Plan, maxRate MonthlyRate) money.Cents {
+	growth := 1 + float64(maxRate)/float64(RateScale)
+	var bound float64
+	for m, month := range p.Months {
+		open := 0
 		for _, pay := range month.Payments {
 			if startBalance := pay.Balance + pay.Paid - pay.Interest; startBalance > 0 {
-				n++
+				open++
 			}
 		}
+		bound += float64(open) * math.Pow(growth, float64(len(p.Months)-1-m))
 	}
-	return n
+	// Con tasas altas y planes largos la cota crece sin límite: la acotamos
+	// para no desbordar el int64 (en ese caso no restringe nada).
+	return money.Cents(math.Ceil(min(bound, 1e15)))
+}
+
+func maxRate(debts []Debt) MonthlyRate {
+	var r MonthlyRate
+	for _, d := range debts {
+		if d.Balance > 0 { // una deuda en cero no genera interés
+			r = max(r, d.Rate)
+		}
+	}
+	return r
 }
 
 // Regresión: el contraejemplo mínimo que encontró rapid. Documenta que el
@@ -177,7 +200,7 @@ func TestRoundingCanFavorSnowballByCents(t *testing.T) {
 	if c.InterestSaved >= 0 {
 		t.Skipf("el caso ya no reproduce (ahorro %s): revisar si cambió el redondeo", c.InterestSaved)
 	}
-	if tol := roundingSteps(c.Avalanche) + roundingSteps(c.Snowball); -c.InterestSaved > tol {
+	if tol := roundingBound(c.Avalanche, maxRate(debts)) + roundingBound(c.Snowball, maxRate(debts)); -c.InterestSaved > tol {
 		t.Fatalf("diferencia %s mayor que la tolerancia %s", -c.InterestSaved, tol)
 	}
 }
@@ -232,4 +255,28 @@ func TestPropMinViableBudget(t *testing.T) {
 			}
 		}
 	})
+}
+
+// Regresión: el caso que rapid encontró en CI con 20.000 pruebas. Una deuda de
+// 4 centavos al 12,5 % mensual genera medio centavo de interés por mes, que se
+// redondea a 1: con pago mínimo de 1 centavo nunca baja mientras avalancha le
+// manda el excedente a la otra (14,14 %). La diferencia (72 centavos) supera
+// la cota sin capitalización (68) pero no la cota con capitalización.
+func TestRoundingCompoundsAtHighRates(t *testing.T) {
+	debts := []Debt{
+		{ID: "a", Balance: 656_774, MinPayment: 98_397, Rate: 1414 * (RateScale / 10_000)},
+		{ID: "b", Balance: 4, MinPayment: 1, Rate: 1250 * (RateScale / 10_000)},
+	}
+	c, err := Compare(debts, 98_401)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.InterestSaved >= 0 {
+		t.Skipf("el caso ya no reproduce (ahorro %s): revisar si cambió el redondeo", c.InterestSaved)
+	}
+	r := maxRate(debts)
+	if tol := roundingBound(c.Avalanche, r) + roundingBound(c.Snowball, r); -c.InterestSaved > tol {
+		t.Fatalf("diferencia %s mayor que la cota %s", -c.InterestSaved, tol)
+	}
+	t.Logf("avalancha paga %s más; cota %s", -c.InterestSaved, roundingBound(c.Avalanche, r)+roundingBound(c.Snowball, r))
 }
