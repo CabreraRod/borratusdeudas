@@ -17,6 +17,14 @@ Los dos se redeployan solos con cada push a `main`.
 
 `CUIT_HMAC_KEY` la genera Render solo, y nadie la ve. Si alguna vez la cambiás, la cache se invalida, pero no se pierde nada porque no guardamos datos.
 
+`METRICS_TOKEN` también la genera Render. Protege `/metrics`: sin el token responde 401, y si la variable falta, en producción responde 404. Para ver las métricas (por ejemplo, cuántas consultas hubo), copiá el valor desde Render → Environment y:
+
+```sh
+curl -H "Authorization: Bearer $METRICS_TOKEN" https://mi-situacion-api.onrender.com/metrics | grep -E "^(consultas|planes)_total"
+```
+
+Los contadores viven en memoria: se reinician cuando Render duerme o redeploya el servicio. Para un total histórico hay que juntarlos desde afuera (por ejemplo, Grafana Cloud gratis haciendo scrape con el token).
+
 ## 2. Frontend en Vercel
 
 1. Entrá a <https://vercel.com/new> e importá el repo.
