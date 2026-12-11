@@ -29,6 +29,10 @@ linters:
       # Los tests usan servidores y requests de prueba sin context ni timeouts.
       - path: _test\.go
         linters: [gosec, noctx, bodyclose]
+      # Herramienta de load test: el azar de la latencia no es criptográfico y
+      # la carpeta de fixtures la elige quien la corre.
+      - path: cmd/fakebcra/
+        linters: [gosec]
 
 formatters:
   enable:

@@ -120,3 +120,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # Lighthouse mobile (criterio del SPEC: ≥ 90). Sube el reporte a un link público temporal.
+      - name: Lighthouse
+        run: npx --yes @lhci/cli@0.17.0 autorun
