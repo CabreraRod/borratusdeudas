@@ -22,6 +22,10 @@ services:
       # Render genera un valor de 256 bits en base64: justo lo que pide la clave HMAC.
       - key: CUIT_HMAC_KEY
         generateValue: true
+      # Token para leer /metrics (Authorization: Bearer ...). Sin él, en
+      # producción /metrics responde 404.
+      - key: METRICS_TOKEN
+        generateValue: true
       # Cloudflare (delante de Render) pisa este header con la IP real: el
       # cliente no lo puede falsificar, a diferencia de X-Forwarded-For.
       - key: CLIENT_IP_HEADER

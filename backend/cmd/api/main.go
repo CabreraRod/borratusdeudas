@@ -81,6 +81,8 @@ func run(ctx context.Context, getenv func(string) string, ready chan<- string) e
 		Captcha:        captcha,
 		ClientIP:       httpapi.ClientIP(cfg.ClientIPHeader),
 		AllowedOrigins: cfg.AllowedOrigins,
+		MetricsToken:   cfg.MetricsToken,
+		HideMetrics:    cfg.HideMetrics(),
 	})
 
 	srv := &http.Server{

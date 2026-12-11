@@ -31,3 +31,7 @@ Thumbs.db
 
 # Config local del panel de previsualización (rutas de esta máquina)
 .claude/launch.json
+
+# Skills de agentes instaladas localmente (no van al repo)
+.agents/
+skills-lock.json

@@ -436,6 +436,43 @@ func TestMetricsExposed(t *testing.T) {
 	}
 }
 
+func TestMetricsToken(t *testing.T) {
+	e := newEnv(t, func(d *Deps) { d.MetricsToken = "s3creto-largo" })
+	cases := []struct {
+		name   string
+		header []string
+		want   int
+	}{
+		{"sin token", nil, http.StatusUnauthorized},
+		{"token incorrecto", []string{"Authorization", "Bearer otro"}, http.StatusUnauthorized},
+		{"esquema incorrecto", []string{"Authorization", "Basic s3creto-largo"}, http.StatusUnauthorized},
+		{"token correcto", []string{"Authorization", "Bearer s3creto-largo"}, http.StatusOK},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			rec := e.do(t, http.MethodGet, "/metrics", "", c.header...)
+			if rec.Code != c.want {
+				t.Fatalf("got %d, want %d", rec.Code, c.want)
+			}
+			if c.want == http.StatusUnauthorized {
+				if strings.Contains(rec.Body.String(), "consultas_total") {
+					t.Fatal("filtró métricas sin autorización")
+				}
+				if rec.Header().Get("WWW-Authenticate") == "" {
+					t.Fatal("falta WWW-Authenticate")
+				}
+			}
+		})
+	}
+}
+
+func TestMetricsHidden(t *testing.T) {
+	e := newEnv(t, func(d *Deps) { d.HideMetrics = true })
+	if rec := e.do(t, http.MethodGet, "/metrics", ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("got %d, want 404", rec.Code)
+	}
+}
+
 // Requisito del SPEC: ningún CUIL en claro en los logs (ni en /metrics).
 // Recorre todos los caminos que loguean: OK, inválido, BCRA caído, stale,
 // rate limit, captcha, panic.
