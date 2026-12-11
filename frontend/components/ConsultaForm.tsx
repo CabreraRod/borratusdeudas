@@ -6,6 +6,7 @@ import { consultarSituacion, ErrorApi } from "@/lib/api";
 import { formatearCuit, MENSAJE_CUIT, soloDigitos, validarCuit } from "@/lib/cuit";
 import { guardarResultado } from "@/lib/sesion";
 import { AVISO_LEGAL } from "@/lib/textos";
+import { AvisoDemora, useDespertarServidor } from "./AvisoDemora";
 import { SITE_KEY, Turnstile } from "./Turnstile";
 
 export function ConsultaForm() {
@@ -17,6 +18,7 @@ export function ConsultaForm() {
   const [cargando, setCargando] = useState(false);
   const [captcha, setCaptcha] = useState<string | null>(null);
   const onToken = useCallback((t: string | null) => setCaptcha(t), []);
+  useDespertarServidor();
 
   const validacion = validarCuit(valor);
   const completo = soloDigitos(valor).length >= 11;
@@ -81,6 +83,7 @@ export function ConsultaForm() {
       <p id={`${idCampo}-error`} role="alert" className="mt-2 min-h-6 text-error font-bold">
         {mensaje}
       </p>
+      {cargando ? <AvisoDemora /> : null}
       <Turnstile onToken={onToken} />
       <p className="mt-1 text-sm text-tinta-suave">{AVISO_LEGAL}</p>
     </form>

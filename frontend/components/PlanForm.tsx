@@ -6,6 +6,7 @@ import { nombreLegible } from "@/lib/nombres";
 import { leerPesos, leerTasa, pesos } from "@/lib/pesos";
 import { useResultado } from "@/lib/sesion";
 import { AYUDA_TASA } from "@/lib/textos";
+import { AvisoDemora, useDespertarServidor } from "./AvisoDemora";
 import { PlanResultado } from "./PlanResultado";
 
 type Fila = { clave: number; nombre: string; saldo: string; minimo: string; tasa: string; tipo: TipoTasa };
@@ -35,6 +36,7 @@ export function PlanForm() {
   const [plan, setPlan] = useState<{ r: RespuestaPlan; nombres: string[]; presupuesto: number } | null>(null);
   const [cargando, setCargando] = useState(false);
   const resultadoRef = useRef<HTMLDivElement>(null);
+  useDespertarServidor();
 
   const delBCRA = resultado?.entidades ?? [];
 
@@ -168,6 +170,7 @@ export function PlanForm() {
           >
             {cargando ? "Calculando…" : "Calcular mi plan"}
           </button>
+          {cargando ? <AvisoDemora /> : null}
           {errorGeneral ? (
             <div role="alert" className="mt-3">
               <p className="font-bold text-error">{errorGeneral.texto}</p>

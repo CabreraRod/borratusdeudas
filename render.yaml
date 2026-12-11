@@ -1,0 +1,36 @@
+# Blueprint de Render para el backend (plan gratis).
+# En Render: New → Blueprint → elegir este repo. Ver docs/deploy.md.
+#
+# El plan gratis apaga el servicio tras ~15 minutos sin tráfico: la primera
+# consulta después tarda entre 30 y 60 s y la cache en memoria se pierde.
+# El frontend avisa cuando eso pasa.
+
+services:
+  - type: web
+    name: mi-situacion-api
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /readyz
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      # Render genera un valor de 256 bits en base64: justo lo que pide la clave HMAC.
+      - key: CUIT_HMAC_KEY
+        generateValue: true
+      # Cloudflare (delante de Render) pisa este header con la IP real: el
+      # cliente no lo puede falsificar, a diferencia de X-Forwarded-For.
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      # La URL del frontend en Vercel; se completa en el dashboard después del primer deploy.
+      - key: ALLOWED_ORIGINS
+        sync: false
+      # Opcional: secreto de Cloudflare Turnstile. Vacío = sin captcha.
+      - key: TURNSTILE_SECRET
+        sync: false
+      - key: LOG_LEVEL
+        value: info
