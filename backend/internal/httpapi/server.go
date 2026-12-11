@@ -31,6 +31,10 @@ type Deps struct {
 	ClientIP       func(*http.Request) string
 	AllowedOrigins []string
 	Now            func() time.Time // para los tests del rate limit
+	// MetricsToken: si no está vacío, /metrics exige "Authorization: Bearer <token>".
+	MetricsToken string
+	// HideMetrics: no exponer /metrics (404). Las métricas se siguen juntando.
+	HideMetrics bool
 }
 
 type server struct {
@@ -80,7 +84,9 @@ func NewServer(d Deps) *Server {
 	r.Use(s.observe, s.recoverer, securityHeaders, cors(d.AllowedOrigins))
 	r.Get("/healthz", s.healthz)
 	r.Get("/readyz", s.readyz)
-	r.Method(http.MethodGet, "/metrics", d.Metrics.Handler())
+	if !d.HideMetrics {
+		r.Method(http.MethodGet, "/metrics", requireBearer(d.MetricsToken, d.Metrics.Handler()))
+	}
 
 	sitLimiter := newIPLimiter(d.SituacionLimit, d.Now)
 	planLimiter := newIPLimiter(d.PlanLimit, d.Now)

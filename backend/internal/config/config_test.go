@@ -52,12 +52,36 @@ func TestErrors(t *testing.T) {
 		{"rate cero", map[string]string{"RATE_PLAN_PER_MIN": "0"}, "RATE_PLAN_PER_MIN"},
 		{"entorno desconocido", map[string]string{"APP_ENV": "staging"}, "APP_ENV"},
 		{"CORS abierto en producción", map[string]string{"APP_ENV": "production", "CUIT_HMAC_KEY": validKey, "ALLOWED_ORIGINS": "*"}, "ALLOWED_ORIGINS"},
+		{"token de métricas corto", map[string]string{"METRICS_TOKEN": "corto"}, "METRICS_TOKEN"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := Load(env(tt.env))
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("err = %v, want que mencione %q", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestMetricsExposure(t *testing.T) {
+	tests := []struct {
+		name       string
+		env        map[string]string
+		wantHidden bool
+	}{
+		{"desarrollo sin token: abierto", nil, false},
+		{"producción sin token: oculto", map[string]string{"APP_ENV": "production", "CUIT_HMAC_KEY": validKey}, true},
+		{"producción con token: protegido", map[string]string{"APP_ENV": "production", "CUIT_HMAC_KEY": validKey, "METRICS_TOKEN": strings.Repeat("x", 32)}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c, err := Load(env(tt.env))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if c.HideMetrics() != tt.wantHidden {
+				t.Fatalf("HideMetrics() = %v, want %v", c.HideMetrics(), tt.wantHidden)
 			}
 		})
 	}

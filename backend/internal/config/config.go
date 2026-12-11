@@ -37,6 +37,8 @@ type Config struct {
 	TurnstileSecret string   // vacío = captcha desactivado
 	ClientIPHeader  string   // ej. "Fly-Client-IP"; vacío = RemoteAddr
 	AllowedOrigins  []string // CORS
+	// MetricsToken protege /metrics (Bearer). En producción, sin token, /metrics no se expone.
+	MetricsToken string
 
 	LogLevel        string
 	ShutdownDrain   time.Duration // tiempo con /readyz en 503 antes de cerrar
@@ -67,6 +69,7 @@ func Load(getenv func(string) string) (Config, error) {
 		TurnstileSecret: p.str("TURNSTILE_SECRET", ""),
 		ClientIPHeader:  p.str("CLIENT_IP_HEADER", ""),
 		AllowedOrigins:  p.list("ALLOWED_ORIGINS", []string{"http://localhost:3000"}),
+		MetricsToken:    p.str("METRICS_TOKEN", ""),
 
 		LogLevel:        p.str("LOG_LEVEL", "info"),
 		ShutdownDrain:   p.dur("SHUTDOWN_DRAIN", 0),
@@ -97,10 +100,17 @@ func Load(getenv func(string) string) (Config, error) {
 	if c.Env == "production" && slicesContains(c.AllowedOrigins, "*") {
 		p.errs = append(p.errs, errors.New("ALLOWED_ORIGINS: no se permite * en producción"))
 	}
+	if c.MetricsToken != "" && len(c.MetricsToken) < 24 {
+		p.errs = append(p.errs, errors.New("METRICS_TOKEN: tiene que tener al menos 24 caracteres (openssl rand -base64 32)"))
+	}
 	return c, errors.Join(p.errs...)
 }
 
 func (c Config) Addr() string { return ":" + strconv.Itoa(c.Port) }
+
+// HideMetrics: en producción /metrics solo se expone si hay token. Así un
+// deploy al que le falte la variable queda cerrado, no abierto.
+func (c Config) HideMetrics() bool { return c.Env == "production" && c.MetricsToken == "" }
 
 type parser struct {
 	getenv func(string) string
