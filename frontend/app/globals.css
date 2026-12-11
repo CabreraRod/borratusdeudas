@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-lexend), system-ui, sans-serif;
+
+  --color-fondo: #f3f6f5;
+  --color-superficie: #ffffff;
+  --color-tinta: #17262b;
+  --color-tinta-suave: #4b5d62;
+  --color-linea: #d3dcd9;
+  --color-marca: #0b6b57;
+  --color-marca-oscura: #08503f;
+  --color-marca-clara: #e1efea;
+  --color-aviso: #fff4d6;
+  --color-aviso-borde: #e8c66a;
+  --color-error: #b3261e;
+
+  /* Escala de situaciones: color de fondo y de texto que contrasta (AA). */
+  --color-sit-ok: #2e8b62;
+  --color-sit-leve: #e7b525;
+  --color-sit-problemas: #e07b24;
+  --color-sit-alto: #cc3a2f;
+  --color-sit-irrecuperable: #7a1d22;
+  --color-sit-sin-info: #dfe5e3;
+}
+
+html {
+  background: var(--color-fondo);
+  color: var(--color-tinta);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+.cifras {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-marca);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* La tira del historial entra de izquierda a derecha, una sola vez. */
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: scaleY(0.4);
+  }
+}
+.tira-mes {
+  animation: aparecer 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transform-origin: bottom;
+}

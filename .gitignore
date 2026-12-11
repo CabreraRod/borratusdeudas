@@ -28,3 +28,6 @@ node_modules/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Config local del panel de previsualización (rutas de esta máquina)
+.claude/launch.json
