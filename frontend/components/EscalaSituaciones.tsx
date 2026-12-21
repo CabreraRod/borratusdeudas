@@ -58,6 +58,7 @@ export function EscalaSituaciones({ actual }: { actual?: Severidad }) {
           {actual === elegida ? ", la tuya" : ""}
         </p>
         <h3 className="mt-0.5 text-xl font-bold">{s.nombre}</h3>
+        <p className="text-sm text-grafito-suave">En la web del BCRA figura como «{s.oficial}».</p>
         <p className="mt-2 text-pretty">{s.significa}</p>
         {s.implica ? <p className="mt-1.5 text-pretty text-grafito-suave">{s.implica}</p> : null}
       </div>
