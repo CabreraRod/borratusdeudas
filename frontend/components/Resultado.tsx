@@ -267,7 +267,9 @@ function Cheques({ r }: { r: Situacion }) {
       ) : (
         <>
           <p className="mt-2 max-w-prose text-grafito-suave">
-            Un cheque rechazado figura hasta que lo pagás y pagás la multa. Pagarlo es lo que más rápido limpia este dato.
+            Cuanto antes lo pagues, antes se borra. Si lo pagás dentro de los 15 días del rechazo, sale en un par de días
+            hábiles. Entre los 16 y los 90 días, sale al año del pago; después de eso, a los dos años. Si no lo pagás, queda
+            5 años. En todos los casos también hay que pagar la multa.
           </p>
           <ul className="mt-4 divide-y divide-linea overflow-hidden rounded-2xl bg-superficie shadow-tarjeta">
             {r.cheques.map((ch) => (
