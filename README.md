@@ -21,6 +21,14 @@ La consulta oficial existe, pero muestra códigos, montos en miles de pesos y t�
 1. **¿Cómo estoy?** Pegás tu CUIL y ves cada deuda traducida: "Al día", "Atraso leve", "Irrecuperable"… Cada una dice qué significa, qué implica y qué podés hacer, con el historial de los últimos 24 meses.
 2. **¿Cómo salgo?** Cargás saldo, cuota mínima y tasa de cada deuda, y cuánto podés pagar por mes. Te muestra mes a mes cuándo terminás con las dos estrategias clásicas, **avalancha** (la más cara primero) y **bola de nieve** (la más chica primero), y cuánta plata te ahorra cada una.
 
+## Demo
+
+<p align="center">
+  <img src="docs/demo.gif" width="320" alt="Recorrido por el sitio en un celular: se escribe un CUIL, aparece el semáforo con las deudas de cada situación, las deudas agrupadas por situación y un plan de pagos que termina en enero de 2028.">
+</p>
+
+<p align="center"><sub>Datos de una persona inventada, servidos por el BCRA de prueba (<code>cmd/fakebcra</code>). No es nadie real.</sub></p>
+
 ## Arquitectura
 
 ```mermaid
