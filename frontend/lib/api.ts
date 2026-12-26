@@ -48,6 +48,8 @@ export type Plan = {
   meses: number;
   interesesTotalesCentavos: number;
   pagadoTotalCentavos: number;
+  /** Ids en el orden en que reciben lo que sobra. No es el orden en que se terminan. */
+  prioridad?: string[];
   deudas: { id: string; mesSaldada: number; interesesCentavos: number; pagadoCentavos: number }[];
   cronograma: { mes: number; pagos: PlanPago[] }[];
 };
@@ -64,6 +66,20 @@ export type TipoTasa = "TNA" | "CFT" | "TEM";
 export type PedidoPlan = {
   presupuesto: string;
   deudas: { id: string; saldo: string; pagoMinimo: string; tasa: string; tipoTasa: TipoTasa }[];
+};
+
+export type PedidoOfertas = {
+  deuda: string;
+  ofertas: { anticipo: string; cuotas: number; valorCuota: string }[];
+};
+
+export type OfertaEvaluada = {
+  totalCentavos: number;
+  /** Total menos deuda: positivo es interés, negativo es quita. */
+  diferenciaCentavos: number;
+  cuotasCubrenDeuda: number;
+  tna: number;
+  tea: number;
 };
 
 export class ErrorApi extends Error {
@@ -112,6 +128,14 @@ export function consultarSituacion(cuit: string, captcha?: string): Promise<Situ
 
 export function calcularPlan(pedido: PedidoPlan): Promise<RespuestaPlan> {
   return pedir<RespuestaPlan>("/api/v1/plan", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(pedido),
+  });
+}
+
+export function evaluarOfertas(pedido: PedidoOfertas): Promise<{ deudaCentavos: number; ofertas: OfertaEvaluada[] }> {
+  return pedir("/api/v1/oferta", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(pedido),

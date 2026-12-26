@@ -1,12 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useRef, useState } from "react";
-import { calcularPlan, ErrorApi, type RespuestaPlan, type TipoTasa } from "@/lib/api";
+import { calcularPlan, ErrorApi, evaluarOfertas, type RespuestaPlan, type TipoTasa } from "@/lib/api";
 import { nombreLegible } from "@/lib/nombres";
-import { leerPesos, leerTasa, pesos } from "@/lib/pesos";
+import { aCampo, leerPesos, leerTasa, pesos, plural } from "@/lib/pesos";
 import { useResultado } from "@/lib/sesion";
 import { AYUDA_TASA } from "@/lib/textos";
 import { AvisoDemora, useDespertarServidor } from "./AvisoDemora";
+import { Campo } from "./Campo";
 import { Girador } from "./Girador";
 import { IconoFlecha, IconoMas, IconoX } from "./Iconos";
 import { PlanResultado } from "./PlanResultado";
@@ -24,11 +26,6 @@ function sinClave(e: Errores, clave: string): Errores {
   return copia;
 }
 
-/** "1483000" en centavos → "1.483.000" para precargar el campo. */
-function aCampo(centavos: number) {
-  return pesos(centavos).replace(/^\$\s*/, "").replace(/ /g, "");
-}
-
 export function PlanForm() {
   const resultado = useResultado();
   const [filas, setFilas] = useState<Fila[]>(() => [filaVacia()]);
@@ -41,6 +38,7 @@ export function PlanForm() {
   useDespertarServidor();
 
   const delBCRA = resultado?.entidades ?? [];
+  const paraNegociar = delBCRA.filter((e) => e.situacion.codigo >= 3).length;
 
   function precargar() {
     setFilas(
@@ -114,12 +112,27 @@ export function PlanForm() {
 
   return (
     <>
-      <form onSubmit={calcular} noValidate className="mt-8">
+      <form onSubmit={calcular} noValidate className="mt-8 print:hidden">
+        {paraNegociar > 0 ? (
+          <div className="mb-4 rounded-2xl border border-aviso-borde bg-aviso p-5 text-pretty">
+            <p className="font-bold text-tinta">
+              {paraNegociar === 1 ? "Una de tus deudas conviene" : `${paraNegociar} de tus deudas conviene`} negociarla
+              {paraNegociar === 1 ? "" : "s"} primero.
+            </p>
+            <p className="mt-1">
+              Con más de 90 días de atraso, el monto y la cuota dependen de lo que arregles con la entidad.{" "}
+              <Link href="/mensaje?para=refinanciar" className="font-semibold text-tinta underline underline-offset-4">
+                Pedí una propuesta
+              </Link>{" "}
+              y volvé con esos números.
+            </p>
+          </div>
+        ) : null}
         {delBCRA.length > 0 ? (
           <div className="mb-6 flex flex-col gap-4 rounded-2xl bg-tinta-clara p-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-pretty">
-              Podés empezar con las {delBCRA.length === 1 ? "deuda" : `${delBCRA.length} deudas`} que informó el BCRA y
-              corregir los montos con tu último resumen.
+              Podés empezar con {delBCRA.length === 1 ? "la deuda" : `las ${delBCRA.length} deudas`} que informó el BCRA
+              y corregir los montos con tu último resumen.
             </p>
             <button
               type="button"
@@ -305,65 +318,101 @@ function FilaDeuda({
           </summary>
           <p className="max-w-prose border-l-4 border-tinta-clara pl-3 text-pretty text-grafito-suave">{AYUDA_TASA}</p>
         </details>
+        <SinTasa
+          id={id}
+          saldo={f.saldo}
+          cuota={f.minimo}
+          onTasa={(tna) => {
+            cambiar(f.clave, "tasa", tna);
+            cambiar(f.clave, "tipo", "TNA");
+          }}
+        />
       </div>
     </li>
   );
 }
 
-function Campo({
+/**
+ * Si es un préstamo en cuotas, la tasa sale de lo que falta pagar: es la misma
+ * cuenta que la de una oferta.
+ */
+function SinTasa({
   id,
-  etiqueta,
-  ayuda,
-  valor,
-  error,
-  onChange,
-  prefijo,
-  sufijo,
-  grande,
+  saldo,
+  cuota,
+  onTasa,
 }: {
   id: string;
-  etiqueta: string;
-  ayuda?: string;
-  valor: string;
-  error?: string;
-  onChange: (v: string) => void;
-  prefijo?: string;
-  sufijo?: string;
-  grande?: boolean;
+  saldo: string;
+  cuota: string;
+  onTasa: (tna: string) => void;
 }) {
+  const [faltan, setFaltan] = useState("");
+  const [aviso, setAviso] = useState<{ texto: string; mal?: boolean } | null>(null);
+  const [cargando, setCargando] = useState(false);
+
+  async function calcular() {
+    const deuda = leerPesos(saldo);
+    const valorCuota = leerPesos(cuota);
+    const cuotas = /^\d{1,3}$/.test(faltan.trim()) ? Number(faltan) : 0;
+    if (!deuda || !valorCuota || cuotas < 1) {
+      setAviso({ texto: "Completá cuánto debés, la cuota y cuántas te faltan.", mal: true });
+      return;
+    }
+    setCargando(true);
+    setAviso(null);
+    try {
+      const { ofertas } = await evaluarOfertas({ deuda, ofertas: [{ anticipo: "0", cuotas, valorCuota }] });
+      const { tna, diferenciaCentavos } = ofertas[0];
+      if (diferenciaCentavos < 0) {
+        setAviso({
+          texto: `${plural(cuotas, "cuota", "cuotas")} de ese valor no llegan a cubrir lo que debés. Revisá los números.`,
+          mal: true,
+        });
+        return;
+      }
+      onTasa(String(tna).replace(".", ","));
+      setAviso({ texto: "Listo: calculamos la tasa con tus cuotas." });
+    } catch (err) {
+      setAviso({ texto: err instanceof ErrorApi ? err.message : "Algo salió mal. Probá de nuevo.", mal: true });
+    } finally {
+      setCargando(false);
+    }
+  }
+
   return (
-    <div>
-      <label htmlFor={id} className="block font-semibold text-tinta">
-        {etiqueta}
-      </label>
-      {ayuda ? (
-        <p id={`${id}-ayuda`} className="text-sm text-grafito-suave">
-          {ayuda}
+    <details className="desplegable text-[0.95rem]">
+      <summary className="inline-flex min-h-11 items-center gap-1 font-medium text-tinta">
+        <IconoFlecha className="flecha size-4" />
+        Es un préstamo y no encuentro la tasa
+      </summary>
+      <div className="border-l-4 border-tinta-clara pl-3">
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <Campo
+              id={`${id}-faltan`}
+              etiqueta="¿Cuántas cuotas te faltan?"
+              valor={faltan}
+              onChange={(v) => {
+                setFaltan(v);
+                setAviso(null);
+              }}
+              entero
+            />
+          </div>
+          <button
+            type="button"
+            onClick={calcular}
+            disabled={cargando}
+            className="presionable min-h-[3.25rem] shrink-0 rounded-xl border-2 border-tinta px-4 font-semibold text-tinta hover:bg-tinta-clara disabled:cursor-progress"
+          >
+            {cargando ? "Calculando…" : "Calcularla"}
+          </button>
+        </div>
+        <p role="status" className={`mt-2 font-semibold empty:hidden ${aviso?.mal ? "text-error" : "text-sit-ok-tinta"}`}>
+          {aviso?.texto}
         </p>
-      ) : null}
-      <div
-        className={`mt-1.5 flex items-center rounded-xl border-2 bg-fondo transition-colors focus-within:border-tinta focus-within:bg-superficie ${
-          error ? "border-error" : "border-linea"
-        }`}
-      >
-        {prefijo ? <span className="pl-3 text-grafito-suave">{prefijo}</span> : null}
-        <input
-          id={id}
-          inputMode="decimal"
-          autoComplete="off"
-          value={valor}
-          onChange={(e) => onChange(e.target.value)}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={[ayuda && `${id}-ayuda`, error && `${id}-error`].filter(Boolean).join(" ") || undefined}
-          className={`cifras min-w-0 flex-1 bg-transparent px-2 py-2.5 text-tinta focus:outline-none ${grande ? "text-2xl" : "text-lg"}`}
-        />
-        {sufijo ? <span className="pr-3 text-grafito-suave">{sufijo}</span> : null}
       </div>
-      {error ? (
-        <p id={`${id}-error`} className="mt-1 text-sm font-semibold text-error">
-          {error}
-        </p>
-      ) : null}
-    </div>
+    </details>
   );
 }

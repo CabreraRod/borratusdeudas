@@ -137,13 +137,16 @@ Login, persistencia de datos de usuario, IA, notificaciones, app nativa.
 - `POST /api/v1/plan` → body: deudas y presupuesto; respuesta: cronogramas por estrategia y comparación
 
 ## Criterios de "listo"
-- [ ] Ingreso un CUIL válido y veo mis entidades explicadas en < 3 s (cache fría) y < 200 ms (cache caliente).
-- [ ] CUIL inválido → error claro. BCRA caído con cache → datos con aviso "stale"; sin cache → mensaje amable.
-- [ ] Cargo 3 deudas y un presupuesto, y veo el cronograma y la comparación entre estrategias.
-- [ ] Todos los property tests y los tests de tabla del planner en verde; tests con `-race` en CI.
-- [ ] Ningún CUIL en claro en logs (con test).
-- [ ] Load test documentado en el README.
-- [ ] Lighthouse mobile ≥ 90.
+- [ ] Ingreso un CUIL válido y veo mis entidades explicadas en < 3 s (cache fría) y < 200 ms (cache caliente). *Medido en producción el 26/12/2026, con la red incluida: 3,6 s y 440–590 ms. En el load test local: 0,62 s y 10 ms (p50).*
+- [x] CUIL inválido → error claro. BCRA caído con cache → datos con aviso "stale"; sin cache → mensaje amable.
+- [x] Cargo 3 deudas y un presupuesto, y veo el cronograma y la comparación entre estrategias.
+- [x] Todos los property tests y los tests de tabla del planner en verde; tests con `-race` en CI.
+- [x] Ningún CUIL en claro en logs (con test).
+- [x] Load test documentado en el README.
+- [x] Lighthouse mobile ≥ 90.
+
+## Fase 2: de entender a actuar
+Cada deuda lleva a su paso siguiente: evaluar una oferta (`/oferta`) o escribirle a la entidad (`/mensaje`). El porqué y lo que se descartó, en el [ADR 0008](docs/adr/0008-de-entender-a-actuar.md).
 
 ## Orden de trabajo
 1. Fixtures reales y cliente BCRA con resiliencia y tests contra el fake server.

@@ -19,8 +19,26 @@ const PASOS = [
     texto: "Te mostramos quién te informa, cuánto debés y qué significa tu situación, sin códigos.",
   },
   {
-    titulo: "Armá tu plan",
-    texto: "Con lo que podés pagar por mes, te decimos en qué orden pagar y cuándo terminás.",
+    titulo: "Hacé algo al respecto",
+    texto: "Para cada deuda te damos el paso siguiente: qué pedirle al banco o en qué orden pagar.",
+  },
+];
+
+const HERRAMIENTAS = [
+  {
+    href: "/oferta",
+    pregunta: "Me ofrecieron refinanciar",
+    texto: "Mirá cuánto te cobran de verdad antes de decir que sí.",
+  },
+  {
+    href: "/mensaje",
+    pregunta: "No sé qué decirle al banco",
+    texto: "Mensajes listos para pedir cuotas, negociar una quita o corregir un dato.",
+  },
+  {
+    href: "/plan",
+    pregunta: "Tengo varias deudas y no sé por dónde empezar",
+    texto: "Te decimos cuál pagar primero y qué mes terminás.",
   },
 ];
 
@@ -79,16 +97,29 @@ export default function Inicio() {
             </li>
           ))}
         </ol>
-        <p className="mt-10 text-pretty">
-          ¿Ya sabés cuánto debés?{" "}
-          <Link
-            href="/plan"
-            className="inline-flex items-center gap-0.5 font-semibold text-tinta underline underline-offset-4"
-          >
-            Armá tu plan de pagos directo
-            <IconoFlecha className="size-4" />
-          </Link>
-        </p>
+      </section>
+
+      <section className="mt-20 sm:mt-28" aria-labelledby="herramientas">
+        <h2 id="herramientas" className="text-2xl font-bold sm:text-3xl">
+          ¿Ya sabés cómo estás?
+        </h2>
+        <p className="mt-2 text-pretty">Esto lo podés usar sin poner tu CUIL.</p>
+        <ul className="mt-6 divide-y divide-linea overflow-hidden rounded-3xl bg-superficie shadow-tarjeta">
+          {HERRAMIENTAS.map((h) => (
+            <li key={h.href}>
+              <Link
+                href={h.href}
+                className="group flex items-center gap-4 px-5 py-5 no-underline transition-colors hover:bg-tinta-clara sm:px-8"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-lg font-bold text-balance text-tinta">{h.pregunta}</span>
+                  <span className="mt-0.5 block text-pretty text-grafito-suave">{h.texto}</span>
+                </span>
+                <IconoFlecha className="size-6 shrink-0 text-tinta transition-transform group-hover:translate-x-1" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
     </>
   );

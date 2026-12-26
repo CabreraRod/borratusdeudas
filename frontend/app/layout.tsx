@@ -3,6 +3,7 @@ import { Lexend } from "next/font/google";
 import Link from "next/link";
 import "./globals.css";
 import { Medicion } from "@/components/Medicion";
+import { Nav } from "@/components/Nav";
 import { Logo } from "@/components/Situacion";
 import { AVISO_LEGAL } from "@/lib/textos";
 
@@ -44,24 +45,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         >
           Ir al contenido
         </a>
-        <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 pt-5 sm:px-8">
+        <header className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-5 sm:px-8">
           <Link href="/" className="inline-flex items-center gap-2.5 text-lg font-bold text-tinta no-underline">
             <Logo />
             Mi Situación
           </Link>
-          <nav aria-label="Principal">
-            <Link
-              href="/plan"
-              className="rounded-full px-3 py-2 text-[0.95rem] font-medium text-tinta underline-offset-4 hover:underline"
-            >
-              Plan de pagos
-            </Link>
-          </nav>
+          <Nav />
         </header>
         <main id="contenido" className="mx-auto w-full max-w-5xl flex-1 px-5 pb-20 sm:px-8">
           {children}
         </main>
-        <footer className="border-t border-linea bg-superficie">
+        <footer className="print:hidden border-t border-linea bg-superficie">
           <div className="mx-auto grid max-w-5xl gap-6 px-5 py-10 text-[0.95rem] text-grafito-suave sm:grid-cols-[1.4fr_1fr] sm:px-8">
             <div className="space-y-2">
               <p className="flex items-center gap-2.5 font-bold text-tinta">

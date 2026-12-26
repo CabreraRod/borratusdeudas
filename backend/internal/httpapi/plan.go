@@ -44,6 +44,7 @@ type planJSON struct {
 	InteresesTotalesCentavos money.Cents     `json:"interesesTotalesCentavos"`
 	PagadoTotalCentavos      money.Cents     `json:"pagadoTotalCentavos"`
 	Deudas                   []planDeudaJSON `json:"deudas"`
+	Prioridad                []string        `json:"prioridad"` // ids: a cuál va lo que sobra, en orden
 	Cronograma               []planMesJSON   `json:"cronograma"`
 }
 
@@ -141,7 +142,11 @@ func toPlanJSON(p planner.Plan) planJSON {
 		InteresesTotalesCentavos: p.TotalInterest,
 		PagadoTotalCentavos:      p.TotalPaid,
 		Deudas:                   make([]planDeudaJSON, len(p.Debts)),
+		Prioridad:                make([]string, len(p.Priority)),
 		Cronograma:               make([]planMesJSON, len(p.Months)),
+	}
+	for i, d := range p.Priority {
+		out.Prioridad[i] = p.Debts[d].ID
 	}
 	for i, d := range p.Debts {
 		out.Deudas[i] = planDeudaJSON{ID: d.ID, MesSaldada: d.PayoffMonth, InteresesCentavos: d.InterestPaid, PagadoCentavos: d.TotalPaid}

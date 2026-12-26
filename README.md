@@ -12,14 +12,15 @@
 
 ## El problema
 
-En Argentina, cualquier banco o financiera consulta la **Central de Deudores del BCRA** antes de darte un crédito, una tarjeta o hasta un alquiler. Ahí figura cada deuda con una "situación" del 1 al 6. Una sola en situación 3 o peor alcanza para que te rechacen en todos lados.
+En Argentina, cualquier banco o financiera consulta la **Central de Deudores del BCRA** antes de darte un crédito, una tarjeta o hasta un alquiler. Ahí figura cada deuda con una "situación" del 1 al 6. Con una sola en situación 3 o peor ya es difícil que te den crédito.
 
 La consulta oficial existe, pero muestra códigos, montos en miles de pesos y términos técnicos sin explicar qué significan ni qué hacer. Y las webs que "te ayudan" suelen querer venderte un préstamo.
 
-**Mi Situación** hace dos cosas:
+**Mi Situación** hace tres cosas:
 
 1. **¿Cómo estoy?** Pegás tu CUIL y ves cada deuda traducida: "Al día", "Atraso leve", "Irrecuperable"… Cada una dice qué significa, qué implica y qué podés hacer, con el historial de los últimos 24 meses.
 2. **¿Cómo salgo?** Cargás saldo, cuota mínima y tasa de cada deuda, y cuánto podés pagar por mes. Te muestra mes a mes cuándo terminás con las dos estrategias clásicas, **avalancha** (la más cara primero) y **bola de nieve** (la más chica primero), y cuánta plata te ahorra cada una.
+3. **¿Qué le digo al banco?** Para las deudas que hay que negociar: mensajes listos para pedir cuotas, ofrecer una quita o corregir un dato, y una calculadora que muestra cuánto te cobra de verdad la refinanciación que te ofrecen.
 
 ## Demo
 
@@ -57,6 +58,7 @@ Un monolito en Go sin base de datos. El detalle del recorrido de cada request es
 | [0005](docs/adr/0005-sin-login.md) | **Sin login** | Quien tiene deudas desconfía de los formularios. Sin cuentas no hay datos que filtrar. |
 | [0006](docs/adr/0006-hosting-gratis.md) | **Render + Vercel gratis** | La app es gratis para siempre. La API se duerme, y el front lo compensa. |
 | [0007](docs/adr/0007-metricas-de-uso.md) | **Vercel Web Analytics** para medir uso | Cuenta visitas sin cookies ni IP. Los contadores de Prometheus se reinician cuando la API se duerme. |
+| [0008](docs/adr/0008-de-entender-a-actuar.md) | **De entender a actuar**: ofertas y mensajes, sin IA | Quien está en mora necesita negociar antes que planificar. Las plantillas verificadas no inventan derechos. |
 
 ## Lo que tiene adentro
 
@@ -68,7 +70,8 @@ Un monolito en Go sin base de datos. El detalle del recorrido de cada request es
   - el total pagado nunca baja del saldo;
   - ningún saldo queda negativo;
   - el plan siempre termina;
-  - avalancha nunca paga más intereses que bola de nieve.
+  - avalancha nunca paga más intereses que bola de nieve;
+  - la tasa implícita de una oferta es exacta y coincide con la del plan.
 
   Los property tests encontraron un bug real: el error de redondeo **se capitaliza** a tasas altas. Está en el [ADR 0002](docs/adr/0002-dinero-en-centavos.md).
 - **Privacy by design:**
