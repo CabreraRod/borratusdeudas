@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+  Fuente de frontend/app/opengraph-image.png, la imagen que muestran WhatsApp, X
+  y LinkedIn al compartir el sitio. Para regenerarla, desde la raíz del repo:
+
+  msedge --headless --hide-scrollbars --window-size=1200,630 --virtual-time-budget=8000 \
+    --screenshot="RUTA_ABSOLUTA/frontend/app/opengraph-image.png" "file:///RUTA_ABSOLUTA/docs/vista-previa.html"
+
+  Los colores son los de frontend/app/globals.css.
+-->
+<html lang="es-AR">
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=block">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: #f7f8fa; color: #2b2f36; font-family: Lexend, sans-serif; padding: 56px 72px; display: flex; flex-direction: column; }
+  .marca { display: flex; align-items: center; gap: 16px; font-size: 34px; font-weight: 700; color: #22305c; }
+  .logo { display: flex; align-items: flex-end; gap: 5px; height: 42px; }
+  .logo i { width: 9px; border-radius: 3px; }
+  h1 { margin-top: 44px; font-size: 84px; line-height: 1.04; letter-spacing: -0.02em; color: #22305c; white-space: nowrap; }
+  p { margin-top: 22px; font-size: 36px; line-height: 1.35; }
+  .escala { margin-top: auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .escala b { display: grid; place-items: center; height: 84px; border-radius: 14px; font-size: 44px; color: #fff; }
+  .escala span { display: block; margin-top: 12px; text-align: center; font-size: 25px; font-weight: 600; }
+</style>
+<div class="marca">
+  <div class="logo"><i style="height:40%;background:#2fa36b"></i><i style="height:55%;background:#e9b92e"></i><i style="height:70%;background:#e5782a"></i><i style="height:85%;background:#d2412f"></i><i style="height:100%;background:#7e1f2a"></i></div>
+  Mi Situación
+</div>
+<h1>¿Cómo estás en el BCRA?</h1>
+<p>Mirá tus deudas explicadas en palabras simples<br>y armá un plan para salir. Gratis y sin registro.</p>
+<div class="escala">
+  <div><b style="background:#2fa36b">1</b><span style="color:#17663f">Al día</span></div>
+  <div><b style="background:#e9b92e;color:#2b2f36">2</b><span style="color:#6e4d00">Atraso leve</span></div>
+  <div><b style="background:#e5782a">3</b><span style="color:#8a3a06">Con problemas</span></div>
+  <div><b style="background:#d2412f">4</b><span style="color:#9a2417">Riesgo alto</span></div>
+  <div><b style="background:#7e1f2a">5</b><span style="color:#7e1f2a">Irrecuperable</span></div>
+</div>
+</html>
