@@ -16,6 +16,7 @@ const fuente = Lexend({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://mi-situacion.vercel.app"),
   title: {
     default: "Mi Situación: entendé tus deudas en el BCRA",
     template: "%s · Mi Situación",
@@ -23,6 +24,10 @@ export const metadata: Metadata = {
   description:
     "Consultá gratis tu situación en la Central de Deudores del BCRA, explicada en palabras simples, y armá un plan para salir de la mora.",
   robots: { index: true, follow: true },
+  // Vista previa al compartir. Sin título ni descripción acá: cada página usa
+  // los suyos. La imagen es app/opengraph-image.png (fuente: docs/vista-previa.html).
+  openGraph: { type: "website", locale: "es_AR", siteName: "Mi Situación" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
