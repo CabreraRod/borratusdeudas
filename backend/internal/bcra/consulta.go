@@ -2,7 +2,6 @@ package bcra
 
 import (
 	"context"
-	"sync"
 
 	"golang.org/x/sync/errgroup"
 
@@ -46,14 +45,14 @@ func Consultar(ctx context.Context, f Fetcher, id cuit.CUIT) (Reporte, error) {
 		return err
 	})
 
-	var wg sync.WaitGroup
-	wg.Go(func() {
+	// Cheques va adentro del grupo aunque nunca lo haga fallar: errgroup cancela
+	// gctx apenas Wait termina, y afuera quedaría cancelada si es la más lenta.
+	g.Go(func() error {
 		rep.Cheques, rep.ChequesErr = f.Cheques(gctx, id)
+		return nil
 	})
 
-	err := g.Wait()
-	wg.Wait()
-	if err != nil {
+	if err := g.Wait(); err != nil {
 		return Reporte{}, err
 	}
 	return rep, nil

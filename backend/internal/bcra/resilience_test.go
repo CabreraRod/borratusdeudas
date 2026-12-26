@@ -400,6 +400,24 @@ func TestConsultar(t *testing.T) {
 		}
 	})
 
+	// Regresión: errgroup cancela su contexto cuando Wait termina, también si
+	// todo salió bien. Cheques no puede quedar afuera del grupo usándolo.
+	t.Run("Cheques es el más lento: igual llega", func(t *testing.T) {
+		f := newFake(t, func(w http.ResponseWriter, r *http.Request, op string, hit int) {
+			if op == opCheques {
+				time.Sleep(200 * time.Millisecond)
+			}
+			serveFixtureDir(t, "sintetico/persona_mora")(w, r, op, hit)
+		})
+		rep, err := Consultar(context.Background(), f.client(5*time.Second), id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rep.ChequesErr != nil || len(rep.Cheques.Rechazados) != 2 {
+			t.Errorf("ChequesErr = %v, cheques = %d; want nil y 2", rep.ChequesErr, len(rep.Cheques.Rechazados))
+		}
+	})
+
 	t.Run("falla Cheques: el reporte sigue", func(t *testing.T) {
 		f := newFake(t, func(w http.ResponseWriter, r *http.Request, op string, hit int) {
 			if op == opCheques {
