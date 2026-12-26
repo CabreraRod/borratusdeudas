@@ -26,14 +26,25 @@ export function MensajeForm() {
   );
 }
 
+/**
+ * El formulario en blanco, para el HTML estático: lo elegido viene en la URL y
+ * recién se conoce en el navegador. Sin esto la página llega vacía y salta al
+ * cargar. Va sin la fecha límite, que sería la del día del build.
+ */
+export function MensajeFormInicial() {
+  return <Formulario entidades={[]} indice={-1} objetivoInicial="refinanciar" sinFecha />;
+}
+
 function Formulario({
   entidades,
   indice,
   objetivoInicial,
+  sinFecha = false,
 }: {
   entidades: Entidad[];
   indice: number;
   objetivoInicial: Objetivo;
+  sinFecha?: boolean;
 }) {
   const [objetivo, setObjetivo] = useState(objetivoInicial);
   const [elegida, setElegida] = useState(entidades.length === 0 ? OTRA : String(Math.max(0, indice)));
@@ -183,12 +194,12 @@ function Formulario({
         </div>
       </section>
 
-      <Despues objetivo={objetivo} />
+      <Despues objetivo={objetivo} sinFecha={sinFecha} />
     </>
   );
 }
 
-function Despues({ objetivo }: { objetivo: Objetivo }) {
+function Despues({ objetivo, sinFecha }: { objetivo: Objetivo; sinFecha: boolean }) {
   const tipo = MENSAJES[objetivo];
   return (
     <section className="mt-12" aria-labelledby="despues">
@@ -208,8 +219,15 @@ function Despues({ objetivo }: { objetivo: Objetivo }) {
       <div className="mt-8 border-t-2 border-tinta pt-4">
         <h3 className="text-lg font-bold">Si no te responden</h3>
         <p className="mt-1 max-w-prose text-pretty">
-          Tienen 10 días hábiles. Si lo mandás hoy, vencen alrededor del{" "}
-          <strong className="text-tinta">{fechaLarga(sumarHabiles(new Date(), 10))}</strong> (más, si hay feriados). Pasado
+          Tienen 10 días hábiles. Si lo mandás hoy, vencen{" "}
+          {sinFecha ? (
+            "en unas dos semanas"
+          ) : (
+            <>
+              alrededor del <strong className="text-tinta">{fechaLarga(sumarHabiles(new Date(), 10))}</strong>
+            </>
+          )}{" "}
+          (más, si hay feriados). Pasado
           ese plazo, o si la respuesta no te sirve, podés reclamar gratis ante el BCRA con tu número de reclamo.
         </p>
         <a

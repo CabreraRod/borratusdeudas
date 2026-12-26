@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { OfertaForm } from "@/components/OfertaForm";
+import { OfertaForm, OfertaFormInicial } from "@/components/OfertaForm";
 
 export const metadata: Metadata = {
   title: "¿Me conviene esta refinanciación?",
@@ -18,7 +18,7 @@ export default function PaginaOferta() {
         Te ofrecen refinanciar «en cuotas accesibles». Poné los números y mirá cuánto te cobran de verdad, antes de
         decir que sí.
       </p>
-      <Suspense>
+      <Suspense fallback={<OfertaFormInicial />}>
         <OfertaForm />
       </Suspense>
     </div>

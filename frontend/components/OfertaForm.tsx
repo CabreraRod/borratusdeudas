@@ -37,6 +37,15 @@ export function OfertaForm() {
   );
 }
 
+/**
+ * El formulario en blanco, para el HTML estático: la deuda elegida viene en la
+ * URL y recién se conoce en el navegador. Sin esto la página llega vacía y
+ * salta al cargar.
+ */
+export function OfertaFormInicial() {
+  return <Formulario deudaInicial="" />;
+}
+
 function Formulario({ deudaInicial, entidad }: { deudaInicial: string; entidad?: string }) {
   const [deuda, setDeuda] = useState(deudaInicial);
   const [ofertas, setOfertas] = useState<Oferta[]>([VACIA]);

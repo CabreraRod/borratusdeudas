@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { MensajeForm } from "@/components/MensajeForm";
+import { MensajeForm, MensajeFormInicial } from "@/components/MensajeForm";
 
 export const metadata: Metadata = {
   title: "Qué decirle al banco",
@@ -16,7 +16,7 @@ export default function PaginaMensaje() {
         Elegí qué necesitás y te armamos el mensaje. Lo copiás, completás tus datos y lo mandás vos: acá no se guarda ni
         se envía nada.
       </p>
-      <Suspense>
+      <Suspense fallback={<MensajeFormInicial />}>
         <MensajeForm />
       </Suspense>
     </div>
