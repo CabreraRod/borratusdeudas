@@ -2,6 +2,7 @@
 //
 //	GET  /api/v1/situacion/{cuit}  situación en la Central de Deudores
 //	POST /api/v1/plan              plan de pagos (avalancha vs bola de nieve)
+//	POST /api/v1/oferta            costo real de una oferta de refinanciación
 //	GET  /healthz /readyz /metrics
 package httpapi
 
@@ -93,6 +94,7 @@ func NewServer(d Deps) *Server {
 	r.Route("/api/v1", func(r chi.Router) {
 		r.With(s.rateLimit(sitLimiter), s.captcha).Get("/situacion/{cuit}", s.getSituacion)
 		r.With(s.rateLimit(planLimiter)).Post("/plan", s.postPlan)
+		r.With(s.rateLimit(planLimiter)).Post("/oferta", s.postOferta)
 	})
 	r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
 		writeError(w, http.StatusNotFound, "no_encontrado", "Esa ruta no existe.")

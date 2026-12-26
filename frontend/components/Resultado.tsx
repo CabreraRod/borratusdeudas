@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import type { Entidad, Severidad, Situacion } from "@/lib/api";
+import { objetivoPara } from "@/lib/mensajes";
 import { nombreLegible } from "@/lib/nombres";
 import { fecha, periodoLargo, pesos, plural } from "@/lib/pesos";
 import { borrarResultado, useResultado } from "@/lib/sesion";
@@ -53,6 +54,19 @@ function veredicto(r: Situacion): { titulo: string; detalle: string } {
   };
 }
 
+/**
+ * El paso siguiente para una deuda. Con más de 90 días de atraso un plan de
+ * pagos solo no alcanza: primero hay que hablar con la entidad.
+ */
+function pasoPara(e: Entidad, indice: number): { texto: string; href: string } | null {
+  const objetivo = objetivoPara(e.situacion.severidad);
+  if (!objetivo) return null;
+  return {
+    texto: objetivo === "averiguar" ? "Preguntar a quién le debo y cuánto" : "Pedir un plan de pagos",
+    href: `/mensaje?para=${objetivo}&deuda=${indice}`,
+  };
+}
+
 /** Las deudas agrupadas por situación, de la peor a la mejor. Cada grupo, de mayor a menor monto. */
 function grupos(entidades: Entidad[]) {
   const orden: Severidad[] = [...ESCALA].reverse().concat("desconocida", "sin_info");
@@ -71,6 +85,9 @@ function Informe({ r }: { r: Situacion }) {
   const conAtraso = r.entidades.some((e) => e.situacion.codigo > 1);
   const tramos = contarPorSituacion(r.entidades);
   const c = COLOR[sinDeudas ? "ok" : peor];
+  // El botón principal lleva a resolver la peor deuda (la más grande, si hay varias).
+  const primera = grupos(r.entidades).find((g) => g.severidad === peor)?.deudas[0];
+  const paso = primera ? pasoPara(primera, r.entidades.indexOf(primera)) : null;
 
   return (
     <div className="mx-auto max-w-3xl pt-6 sm:pt-10">
@@ -136,13 +153,20 @@ function Informe({ r }: { r: Situacion }) {
             : SITUACIONES[peor].hacer}
         </p>
         {!sinDeudas ? (
-          <Link
-            href="/plan"
-            className="presionable mt-5 inline-flex min-h-12 items-center gap-1.5 rounded-2xl bg-white px-5 font-semibold text-tinta no-underline hover:bg-tinta-clara"
-          >
-            {conAtraso ? "Armar mi plan de pagos" : "Armar un plan para cancelar antes"}
-            <IconoFlecha className="size-5" />
-          </Link>
+          <>
+            <Link
+              href={paso?.href ?? "/plan"}
+              className="presionable mt-5 inline-flex min-h-12 items-center gap-1.5 rounded-2xl bg-white px-5 py-2.5 font-semibold text-tinta no-underline hover:bg-tinta-clara"
+            >
+              {paso ? "Preparar el mensaje" : conAtraso ? "Armar mi plan de pagos" : "Armar un plan para cancelar antes"}
+              <IconoFlecha className="size-5 shrink-0" />
+            </Link>
+            <ul className="mt-6 border-t border-white/20 pt-3">
+              {paso ? <OtroPaso href="/plan">Planificar todas mis deudas</OtroPaso> : null}
+              {conAtraso ? <OtroPaso href="/oferta">Evaluar una oferta del banco</OtroPaso> : null}
+              <OtroPaso href="/mensaje?para=corregir">Reclamar un dato que está mal</OtroPaso>
+            </ul>
+          </>
         ) : null}
       </section>
 
@@ -154,7 +178,7 @@ function Informe({ r }: { r: Situacion }) {
           <p className="mt-1 text-grafito-suave">Primero las más atrasadas.</p>
           <div className="mt-5 space-y-4">
             {grupos(r.entidades).map((g) => (
-              <GrupoSituacion key={g.severidad} severidad={g.severidad} deudas={g.deudas} />
+              <GrupoSituacion key={g.severidad} severidad={g.severidad} deudas={g.deudas} todas={r.entidades} />
             ))}
           </div>
           <p className="mt-4 text-sm text-grafito-suave">{MONTOS_EN_MILES}</p>
@@ -183,11 +207,25 @@ function Informe({ r }: { r: Situacion }) {
   );
 }
 
+function OtroPaso({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <li>
+      <Link
+        href={href}
+        className="flex min-h-12 items-center justify-between gap-3 font-medium text-white underline-offset-4 hover:underline"
+      >
+        {children}
+        <IconoFlecha className="size-4 shrink-0" />
+      </Link>
+    </li>
+  );
+}
+
 /**
  * Un grupo de deudas en la misma situación. Los grupos con atraso arrancan
  * abiertos; "al día" arranca cerrado porque no pide nada de la persona.
  */
-function GrupoSituacion({ severidad, deudas }: { severidad: Severidad; deudas: Entidad[] }) {
+function GrupoSituacion({ severidad, deudas, todas }: { severidad: Severidad; deudas: Entidad[]; todas: Entidad[] }) {
   const s = SITUACIONES[severidad];
   const c = COLOR[severidad];
   const total = deudas.reduce((t, e) => t + e.montoCentavos, 0);
@@ -217,7 +255,7 @@ function GrupoSituacion({ severidad, deudas }: { severidad: Severidad; deudas: E
         ) : null}
         <ul className="divide-y divide-linea">
           {deudas.map((e, i) => (
-            <FilaEntidad key={`${e.nombre}-${i}`} e={e} />
+            <FilaEntidad key={`${e.nombre}-${i}`} e={e} paso={pasoPara(e, todas.indexOf(e))} />
           ))}
         </ul>
       </div>
@@ -225,7 +263,7 @@ function GrupoSituacion({ severidad, deudas }: { severidad: Severidad; deudas: E
   );
 }
 
-function FilaEntidad({ e }: { e: Entidad }) {
+function FilaEntidad({ e, paso }: { e: Entidad; paso: ReturnType<typeof pasoPara> }) {
   return (
     <li className="px-5 py-3.5 sm:px-6">
       <div className="flex items-baseline justify-between gap-4">
@@ -248,6 +286,16 @@ function FilaEntidad({ e }: { e: Entidad }) {
             </li>
           ))}
         </ul>
+      ) : null}
+      {paso ? (
+        <Link
+          href={paso.href}
+          className="mt-1 inline-flex min-h-11 items-center gap-1 text-[0.95rem] font-semibold text-tinta underline underline-offset-4"
+        >
+          {paso.texto}
+          <span className="sr-only"> a {nombreLegible(e.nombre)}</span>
+          <IconoFlecha className="size-4 shrink-0" />
+        </Link>
       ) : null}
     </li>
   );

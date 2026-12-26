@@ -50,6 +50,18 @@ export function leerPesos(texto: string): string | null {
   return decimales ? `${entero}.${decimales}` : entero;
 }
 
+/** 148300000 → "1.483.000": para precargar un campo que ya muestra el "$". */
+export function aCampo(centavos: number): string {
+  return pesos(centavos).replace(/[$\s]/g, "");
+}
+
+const formatoPorcentaje = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
+
+/** 79.59 → "79,6 %". */
+export function porcentaje(v: number): string {
+  return `${formatoPorcentaje.format(v)} %`;
+}
+
 /** Lee un porcentaje: "96", "96,5", "96.5", "96 %". */
 export function leerTasa(texto: string): string | null {
   const t = texto.replace(/[\s%]/g, "").replace(",", ".");
@@ -78,6 +90,11 @@ export function mesCorto(periodo: string): string {
 export function fecha(iso: string): string {
   const [a, m, d] = iso.slice(0, 10).split("-");
   return `${d}/${m}/${a}`;
+}
+
+/** Date → "viernes 18 de diciembre". */
+export function fechaLarga(d: Date): string {
+  return new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long" }).format(d).replace(",", "");
 }
 
 /** Mes N del plan contado desde hoy: 1 → el mes que viene. */

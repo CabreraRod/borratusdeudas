@@ -24,6 +24,15 @@ export function PlanResultado({ r, presupuesto }: Props) {
   const a = r.avalancha;
   const b = r.bolaDeNieve;
   const ahorro = r.ahorroInteresesCentavos ?? 0;
+  // La que recibe lo que sobra: la de tasa más alta, no la que se termina antes.
+  // Puede faltar unos minutos en un deploy: el front se publica antes que la API.
+  const prioridad = a.prioridad ?? [];
+  const primera = prioridad[0];
+  const varias = prioridad.length > 1;
+  // A dónde pasa ese dinero después: la próxima que siga abierta. Una más
+  // barata puede haberse terminado antes, con solo pagar el mínimo.
+  const mesDe = (id: string) => a.deudas.find((d) => d.id === id)?.mesSaldada ?? 0;
+  const siguiente = prioridad.slice(1).find((id) => mesDe(id) > mesDe(primera));
   const capital = a.pagadoTotalCentavos - a.interesesTotalesCentavos;
 
   return (
@@ -70,20 +79,46 @@ export function PlanResultado({ r, presupuesto }: Props) {
       </div>
 
       <div className="mt-5 rounded-3xl bg-sit-ok-claro p-6 sm:p-8">
-        <h3 className="text-xl font-bold">Empezá por la deuda más cara</h3>
+        <h3 className="text-xl font-bold">
+          {varias ? "Poné lo que te sobra en la más cara" : "Pagá siempre lo mismo, sin bajar"}
+        </h3>
         <p className="mt-2 max-w-prose text-pretty">
-          Pagá siempre el mínimo de todas y poné lo que te sobra en{" "}
-          <strong className="text-tinta">{orden(a)[0]?.id}</strong>, que es la que más intereses te cobra. Cuando la
-          termines, pasá ese dinero a la siguiente.
-          {b && ahorro > 100
+          {varias ? (
+            <>
+              Pagá siempre el mínimo de todas y poné lo que te sobra en <strong className="text-tinta">{primera}</strong>,
+              que es la que más intereses te cobra.
+              {siguiente ? (
+                <>
+                  {" "}
+                  Cuando la termines, pasá ese dinero a <strong className="text-tinta">{siguiente}</strong>.
+                </>
+              ) : (
+                " Cuando termines las otras, sumale también lo que les pagabas."
+              )}
+            </>
+          ) : (
+            "Aunque el mínimo baje mes a mes, seguí pagando el mismo monto: así terminás antes y pagás menos intereses."
+          )}
+          {varias && b && ahorro > 100
             ? ` Así ahorrás ${pesos(ahorro)} en intereses comparado con empezar por la más chica.`
-            : b
+            : varias && b
               ? " En tu caso, empezar por la más chica cuesta casi lo mismo: si te motiva más, también sirve."
               : ""}
         </p>
       </div>
 
-      <Comparacion a={a} b={b} />
+      <button
+        type="button"
+        onClick={() => window.print()}
+        className="presionable mt-5 min-h-12 w-full rounded-2xl border-2 border-tinta px-5 font-semibold text-tinta hover:bg-tinta-clara print:hidden"
+      >
+        Imprimir o guardar en PDF
+      </button>
+      <p className="mt-2 text-center text-sm text-grafito-suave print:hidden">
+        No guardamos tu plan: si cerrás la página, se borra.
+      </p>
+
+      {varias ? <Comparacion a={a} b={b} /> : null}
       <Cronograma plan={a} />
 
       <section className="mt-14" aria-labelledby="despues">
@@ -174,11 +209,11 @@ function Comparacion({ a, b }: { a: Plan; b: Plan | null }) {
             <dd className="font-semibold text-tinta">{pesos(p.interesesTotalesCentavos)}</dd>
           </div>
           <div>
-            <dt className="text-grafito-suave">Orden</dt>
+            <dt className="text-grafito-suave">A cuál va lo que sobra</dt>
             <dd>
               <ol className="mt-1 list-decimal space-y-0.5 pl-5 marker:text-grafito-suave">
-                {orden(p).map((d) => (
-                  <li key={d.id}>{d.id}</li>
+                {p.prioridad?.map((id) => (
+                  <li key={id}>{id}</li>
                 ))}
               </ol>
             </dd>
@@ -207,18 +242,21 @@ function Comparacion({ a, b }: { a: Plan; b: Plan | null }) {
 
 function Cronograma({ plan }: { plan: Plan }) {
   const [todos, setTodos] = useState(false);
-  const meses = todos ? plan.cronograma : plan.cronograma.slice(0, 12);
   return (
     <section className="mt-14" aria-labelledby="mes-a-mes">
       <h3 id="mes-a-mes" className="text-2xl font-bold">
         Mes a mes
       </h3>
-      <p className="mt-1 text-grafito-suave">Cuánto pagarle a cada una, empezando por la más cara.</p>
+      <p className="mt-1 text-grafito-suave">Cuánto pagarle a cada una.</p>
       <ol className="mt-5 divide-y divide-linea overflow-hidden rounded-2xl bg-superficie shadow-tarjeta">
-        {meses.map((m) => {
+        {plan.cronograma.map((m, i) => {
           const resta = m.pagos.reduce((s, p) => s + p.saldoCentavos, 0);
           return (
-            <li key={m.mes} className="grid gap-x-6 gap-y-1 px-5 py-4 sm:grid-cols-[10rem_1fr] sm:px-6">
+            // Al imprimir van todos los meses, aunque en pantalla se vea solo el primer año.
+            <li
+              key={m.mes}
+              className={`${todos || i < 12 ? "grid" : "hidden print:grid"} break-inside-avoid gap-x-6 gap-y-1 px-5 py-4 sm:grid-cols-[11.5rem_1fr] sm:px-6`}
+            >
               <div>
                 <p className="font-bold text-tinta first-letter:uppercase">{mesDelPlan(m.mes)}</p>
                 <p className="text-sm text-grafito-suave cifras">
@@ -250,7 +288,7 @@ function Cronograma({ plan }: { plan: Plan }) {
         <button
           type="button"
           onClick={() => setTodos((t) => !t)}
-          className="mt-3 min-h-11 font-semibold text-tinta underline underline-offset-4"
+          className="mt-3 min-h-11 font-semibold text-tinta underline underline-offset-4 print:hidden"
         >
           {todos ? "Ver solo el primer año" : `Ver los ${plan.cronograma.length} meses`}
         </button>

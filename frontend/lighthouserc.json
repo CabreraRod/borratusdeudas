@@ -3,7 +3,7 @@
     "collect": {
       "startServerCommand": "npm run start -- -p 3100",
       "startServerReadyPattern": "Ready",
-      "url": ["http://localhost:3100/", "http://localhost:3100/plan"],
+      "url": ["http://localhost:3100/", "http://localhost:3100/plan", "http://localhost:3100/oferta", "http://localhost:3100/mensaje"],
       "numberOfRuns": 3
     },
     "assert": {

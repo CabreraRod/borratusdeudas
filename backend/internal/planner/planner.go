@@ -92,9 +92,13 @@ func (s Strategy) String() string {
 
 // Plan es el cronograma de una estrategia.
 type Plan struct {
-	Strategy      Strategy
-	Months        []Month      // Months[0] es el mes 1; len = meses hasta deuda cero
-	Debts         []DebtResult // en el orden de entrada
+	Strategy Strategy
+	Months   []Month      // Months[0] es el mes 1; len = meses hasta deuda cero
+	Debts    []DebtResult // en el orden de entrada
+	// Priority: índices de Debts en el orden en que reciben el excedente. No es
+	// el orden en que se terminan: una deuda chica y barata puede saldarse
+	// antes con solo pagar su mínimo.
+	Priority      []int
 	TotalInterest money.Cents
 	TotalPaid     money.Cents
 }
@@ -144,6 +148,7 @@ func Simulate(debts []Debt, budget money.Cents, s Strategy) (Plan, error) {
 	}
 
 	order := priority(debts, s)
+	plan.Priority = order
 	for month := 1; anyOpen(bal); month++ {
 		if month > MaxMonths {
 			return Plan{}, &BudgetError{Kind: ErrTooLong, Budget: budget, Month: month}

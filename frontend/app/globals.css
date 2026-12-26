@@ -81,6 +81,12 @@
   border-radius: 6px;
 }
 
+/* Lo que recibe el foco por código (un resultado que aparece) no se marca: no
+   es un control. Va acá y no con una utilidad porque esta regla no tiene capa. */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 /* Todo lo que se aprieta responde al toque. Solo transform: no mueve el layout. */
 .presionable {
   transition:
@@ -150,5 +156,16 @@
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* El plan se imprime o se guarda en PDF: con sus colores y sin animaciones. */
+@media print {
+  * {
+    animation: none !important;
+    print-color-adjust: exact;
+  }
+  html {
+    background: white;
   }
 }

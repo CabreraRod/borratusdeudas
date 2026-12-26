@@ -234,6 +234,71 @@ func TestPlanOK(t *testing.T) {
 	}
 }
 
+// La deuda que conviene atacar es la más cara, aunque otra se termine antes.
+func TestPlanPriorityIsNotPayoffOrder(t *testing.T) {
+	body := `{"presupuesto":"100000","deudas":[
+	 {"id":"chica barata","saldo":"50000","pagoMinimo":"25000","tasa":"30","tipoTasa":"TNA"},
+	 {"id":"grande cara","saldo":"900000","pagoMinimo":"30000","tasa":"110","tipoTasa":"TNA"}]}`
+	got := decode[planResponse](t, newEnv(t, nil).do(t, http.MethodPost, "/api/v1/plan", body))
+	d := got.Avalancha.Deudas
+	if d[0].MesSaldada >= d[1].MesSaldada {
+		t.Fatalf("el caso perdió sentido: %+v", d)
+	}
+	if p := got.Avalancha.Prioridad; len(p) != 2 || p[0] != "grande cara" {
+		t.Errorf("prioridad avalancha = %v", p)
+	}
+	if p := got.BolaDeNieve.Prioridad; len(p) != 2 || p[0] != "chica barata" {
+		t.Errorf("prioridad bola de nieve = %v", p)
+	}
+}
+
+func TestOfertaOK(t *testing.T) {
+	// 5 % mensual en 12 cuotas, y una quita en un pago más anticipo.
+	body := `{"deuda":"100000","ofertas":[
+	 {"cuotas":12,"valorCuota":"11282,54"},
+	 {"anticipo":"10000","cuotas":1,"valorCuota":"50000"}]}`
+	e := newEnv(t, nil)
+	rec := e.do(t, http.MethodPost, "/api/v1/oferta", body)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body)
+	}
+	got := decode[ofertaResponse](t, rec)
+	want := []ofertaJSON{
+		{TotalCentavos: 13_539_048, DiferenciaCentavos: 3_539_048, CuotasCubrenDeuda: 9, TNA: 60, TEA: 79.59},
+		{TotalCentavos: 6_000_000, DiferenciaCentavos: -4_000_000},
+	}
+	if len(got.Ofertas) != 2 || got.Ofertas[0] != want[0] || got.Ofertas[1] != want[1] {
+		t.Errorf("ofertas = %+v, want %+v", got.Ofertas, want)
+	}
+	if m := e.do(t, http.MethodGet, "/metrics", "").Body.String(); !strings.Contains(m, `ofertas_total{result="ok"} 1`) {
+		t.Error("falta ofertas_total en /metrics")
+	}
+}
+
+func TestOfertaErrors(t *testing.T) {
+	tests := []struct{ name, body, wantCode, wantMsg string }{
+		{"JSON roto", `{"deuda":`, "pedido_invalido", ""},
+		{"campo desconocido", `{"deuda":"1","x":1}`, "pedido_invalido", ""},
+		{"dos objetos", `{"deuda":"1"}{}`, "pedido_invalido", ""},
+		{"sin ofertas", `{"deuda":"1","ofertas":[]}`, "dato_invalido", "entre 1 y 3"},
+		{"deuda mal escrita", `{"deuda":"150.000","ofertas":[{"cuotas":1,"valorCuota":"1"}]}`, "dato_invalido", "separador de miles"},
+		{"cuota mal escrita", `{"deuda":"150","ofertas":[{"cuotas":1,"valorCuota":"x"}]}`, "dato_invalido", "Oferta 1: valor de la cuota"},
+		{"sin cuotas", `{"deuda":"150","ofertas":[{"cuotas":0,"valorCuota":"10"}]}`, "dato_invalido", "Oferta 1: las cuotas"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := newEnv(t, nil).do(t, http.MethodPost, "/api/v1/oferta", tt.body)
+			got := decode[errorBody](t, rec)
+			if rec.Code != http.StatusBadRequest || got.Error.Code != tt.wantCode || !strings.Contains(got.Error.Message, tt.wantMsg) {
+				t.Errorf("%d %+v", rec.Code, got.Error)
+			}
+			if strings.Contains(got.Error.Message, "planner") {
+				t.Errorf("mensaje interno a la vista: %q", got.Error.Message)
+			}
+		})
+	}
+}
+
 func TestPlanErrors(t *testing.T) {
 	tests := []struct {
 		name       string

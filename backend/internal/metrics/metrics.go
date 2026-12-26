@@ -26,6 +26,7 @@ type Metrics struct {
 	RateLimitRejected *prometheus.CounterVec
 	Consultas         *prometheus.CounterVec
 	Planes            *prometheus.CounterVec
+	Ofertas           *prometheus.CounterVec
 }
 
 func New() *Metrics {
@@ -62,9 +63,13 @@ func New() *Metrics {
 			Name: "planes_total",
 			Help: "Planes de pago calculados, por resultado (anónimo).",
 		}, []string{"result"}),
+		Ofertas: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Name: "ofertas_total",
+			Help: "Ofertas de refinanciación evaluadas, por resultado (anónimo).",
+		}, []string{"result"}),
 	}
 	reg.MustRegister(m.HTTPDuration, m.CacheResults, m.BCRAErrors, m.CircuitState,
-		m.RateLimitRejected, m.Consultas, m.Planes,
+		m.RateLimitRejected, m.Consultas, m.Planes, m.Ofertas,
 		collectors.NewGoCollector(), collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}))
 	return m
 }

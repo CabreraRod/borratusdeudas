@@ -42,26 +42,29 @@ export function Historial({ meses }: { meses: Situacion["historial"] }) {
         bajitas son meses sin datos.
       </figcaption>
 
-      {/* La misma información para lectores de pantalla. */}
-      <table className="sr-only">
-        <caption>Historial mes a mes</caption>
-        <thead>
-          <tr>
-            <th>Mes</th>
-            <th>Peor situación</th>
-            <th>Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {meses.map((m) => (
-            <tr key={m.periodo}>
-              <td>{periodoLargo(m.periodo)}</td>
-              <td>{SITUACIONES[m.peorSituacion.severidad].nombre}</td>
-              <td>{m.peorSituacion.severidad === "sin_info" ? "sin datos" : pesos(m.totalCentavos)}</td>
+      {/* La misma información para lectores de pantalla. El sr-only va en un div: una
+          tabla no respeta el ancho de 1px y ensanchaba la página en el celular. */}
+      <div className="sr-only">
+        <table>
+          <caption>Historial mes a mes</caption>
+          <thead>
+            <tr>
+              <th>Mes</th>
+              <th>Peor situación</th>
+              <th>Total</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {meses.map((m) => (
+              <tr key={m.periodo}>
+                <td>{periodoLargo(m.periodo)}</td>
+                <td>{SITUACIONES[m.peorSituacion.severidad].nombre}</td>
+                <td>{m.peorSituacion.severidad === "sin_info" ? "sin datos" : pesos(m.totalCentavos)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
